@@ -34,7 +34,7 @@ class StreakService : Service() {
         private const val MAX_ATTEMPTS_PER_CHAT = 4
         private const val USER_NOT_FOUND = "User not found in chat list"
         private const val STEP_DELAY_MS = 3000L
-        private const val ATTEMPT_TIMEOUT_MS = 90_000L
+        private const val ATTEMPT_TIMEOUT_MS = 4 * 60 * 1000L
         private const val RUN_TIMEOUT_MS = 20 * 60 * 1000L
 
         @Volatile
@@ -63,9 +63,12 @@ class StreakService : Service() {
     private var shuffled: MutableList<String>? = null
     private var shuffledIndex = 0
 
+    // The script may still be working when this fires, so it is not retried (a retry could send twice).
     private val attemptTimeout = Runnable {
-        AppStore.log("TIMEOUT", currentLabel(), "No answer from the page")
-        onMessageResult(currentChat()?.target ?: "", false, "No answer from the page")
+        if (completed || cancelRequested) return@Runnable
+        val chat = currentChat() ?: return@Runnable
+        AppStore.log("TIMEOUT", chat.handleLabel, "No answer from the page")
+        recordFailure(chat, "No answer from the page")
     }
     private val runTimeout = Runnable { complete(false, "Run timed out") }
 
@@ -359,14 +362,10 @@ class StreakService : Service() {
         val chat = currentChat() ?: return processNext()
 
         if (!reported.equals(chat.target, ignoreCase = true) && reported.isNotEmpty()) {
-            // The page reported a different target (casing/format). Retry the current chat a few times.
-            AppStore.log("WARN", "@$reported", "Callback target does not match ${chat.handleLabel}; retrying")
-            attempts++
-            if (attempts < MAX_ATTEMPTS_PER_CHAT) {
-                main.postDelayed({ sendCurrent() }, STEP_DELAY_MS)
-            } else {
-                recordFailure(chat, "Max retries exceeded for unmatched callback target")
-            }
+            // The script reports the target it was given, so a different one is a late answer for an earlier
+            // chat (after a timeout). Ignoring it avoids starting a second script for the current chat.
+            AppStore.log("WARN", "@$reported", "Late answer ignored; still waiting for ${chat.handleLabel}")
+            main.postDelayed(attemptTimeout, ATTEMPT_TIMEOUT_MS)
             return
         }
 
