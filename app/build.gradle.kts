@@ -15,7 +15,7 @@ val appVersionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {
     namespace = "dev.pambudi.streaktok"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "dev.pambudi.streaktok"

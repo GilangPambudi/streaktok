@@ -29,15 +29,21 @@ object NetworkMonitor {
     private var lastAttempt = 0L
     private var registered = false
 
-    fun register(context: Context) = synchronized(this) {
-        if (registered) return
-        val app = context.applicationContext
-        val cm = app.getSystemService(ConnectivityManager::class.java) ?: return
-        runCatching {
-            cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
-                override fun onAvailable(network: Network) = onNetworkAvailable(app)
-            })
-            registered = true
+    fun register(context: Context) {
+        synchronized(this) {
+            if (registered) return
+            val app = context.applicationContext
+            val cm = app.getSystemService(ConnectivityManager::class.java) ?: return
+            try {
+                cm.registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+                    override fun onAvailable(network: Network) {
+                        onNetworkAvailable(app)
+                    }
+                })
+                registered = true
+            } catch (e: Exception) {
+                AppStore.log("NETWORK", "-", "Could not watch the network: ${e.message}")
+            }
         }
     }
 
