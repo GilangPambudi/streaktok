@@ -53,9 +53,14 @@ jobs:
           path: ${{ steps.apk.outputs.name }}
           if-no-files-found: error
 
+      # Every build on main becomes a release, so the newest APK is always at Releases → Latest.
+      # (Tags pushed by hand also publish, under their own name.)
       - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
+          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('StreakTok build {0}', github.run_number) }}
+          target_commitish: ${{ github.sha }}
           files: ${{ steps.apk.outputs.name }}
+          make_latest: true
           generate_release_notes: true
