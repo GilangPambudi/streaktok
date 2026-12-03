@@ -4,6 +4,7 @@ package dev.pambudi.streaktok.ui.screens
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -16,20 +17,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Computer
-import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -58,16 +54,6 @@ fun LoginScreen(onClose: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var done by remember { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
-    var phoneLayout by remember { mutableStateOf(false) }
-
-    // Fallback if the desktop page still stays blank: TikTok's phone login page.
-    fun applyLayout(wv: WebView, phone: Boolean) {
-        wv.settings.userAgentString = if (phone) Session.PHONE_USER_AGENT else Session.DESKTOP_USER_AGENT
-        wv.settings.useWideViewPort = !phone
-        wv.settings.loadWithOverviewMode = !phone
-        AppStore.log("LOGIN", "-", if (phone) "Phone layout" else "Desktop layout")
-    }
-
     fun finish() {
         if (done) return
         done = true
@@ -110,18 +96,6 @@ fun LoginScreen(onClose: () -> Unit) {
                     IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                 },
                 actions = {
-                    IconButton(onClick = {
-                        val wv = webView ?: return@IconButton
-                        phoneLayout = !phoneLayout
-                        applyLayout(wv, phoneLayout)
-                        loading = true
-                        wv.loadUrl(Session.LOGIN_URL)
-                    }) {
-                        Icon(
-                            if (phoneLayout) Icons.Filled.Computer else Icons.Filled.PhoneAndroid,
-                            stringResource(if (phoneLayout) R.string.login_desktop_layout else R.string.login_phone_layout),
-                        )
-                    }
                     IconButton(onClick = { loading = true; webView?.reload() }) {
                         Icon(Icons.Filled.Refresh, stringResource(R.string.refresh))
                     }
@@ -134,18 +108,13 @@ fun LoginScreen(onClose: () -> Unit) {
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
                     WebView(ctx).apply {
+                        // Without explicit MATCH_PARENT the WebView reports a wrong viewport height, so TikTok's
+                        // full-height login layout renders empty (black body, sheet stuck off-screen).
+                        layoutParams = ViewGroup.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                        )
                         Session.configure(this, Session.DESKTOP_USER_AGENT)
-                        // TikTok's desktop login renders an empty body in a phone-width viewport.
-                        // Lay the page out at desktop width and let the user zoom, like a desktop browser.
-                        settings.apply {
-                            useWideViewPort = true
-                            loadWithOverviewMode = true
-                            setSupportZoom(true)
-                            builtInZoomControls = true
-                            displayZoomControls = false
-                            javaScriptCanOpenWindowsAutomatically = true
-                            mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
-                        }
                         webChromeClient = object : WebChromeClient() {
                             override fun onConsoleMessage(message: ConsoleMessage?): Boolean {
                                 val level = message?.messageLevel()
@@ -195,18 +164,6 @@ fun LoginScreen(onClose: () -> Unit) {
             )
             if (loading) {
                 ContainedLoadingIndicator(Modifier.align(Alignment.Center).size(64.dp))
-            }
-            Surface(
-                color = MaterialTheme.colorScheme.inverseSurface,
-                contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp),
-            ) {
-                Text(
-                    stringResource(R.string.login_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                )
             }
         }
     }

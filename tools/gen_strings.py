@@ -153,9 +153,6 @@ S = {
 "log_empty_body": ("Details appear here after the next run.", "Detail muncul di sini setelah run berikutnya."),
 # login
 "login_title": ("Log in to TikTok", "Masuk ke TikTok"),
-"login_phone_layout": ("Use phone layout", "Pakai tampilan HP"),
-"login_desktop_layout": ("Use desktop layout", "Pakai tampilan desktop"),
-"login_hint": ("Page stays blank? Tap the phone icon to switch layout.", "Halaman tetap kosong? Ketuk ikon HP untuk ganti tampilan."),
 "login_success": ("Logged in to TikTok", "Berhasil masuk ke TikTok"),
 # onboarding
 "onboarding_title": ("Keep your TikTok streaks alive", "Jaga streak TikTok-mu tetap hidup"),

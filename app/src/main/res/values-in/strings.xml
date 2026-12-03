@@ -143,9 +143,6 @@
     <string name="log_empty_title">Log kosong</string>
     <string name="log_empty_body">Detail muncul di sini setelah run berikutnya.</string>
     <string name="login_title">Masuk ke TikTok</string>
-    <string name="login_phone_layout">Pakai tampilan HP</string>
-    <string name="login_desktop_layout">Pakai tampilan desktop</string>
-    <string name="login_hint">Halaman tetap kosong? Ketuk ikon HP untuk ganti tampilan.</string>
     <string name="login_success">Berhasil masuk ke TikTok</string>
     <string name="onboarding_title">Jaga streak TikTok-mu tetap hidup</string>
     <string name="onboarding_body">StreakTok mengirim satu pesan per hari ke chat pilihanmu, bahkan saat aplikasi ditutup.</string>
