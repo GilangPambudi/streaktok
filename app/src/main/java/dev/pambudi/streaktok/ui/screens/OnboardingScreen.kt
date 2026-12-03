@@ -124,7 +124,7 @@ fun OnboardingScreen(onLogin: () -> Unit, onDone: () -> Unit) {
             number = ++step, icon = Icons.Filled.PhoneAndroid,
             title = stringResource(R.string.perm_samsung_title), body = stringResource(R.string.perm_samsung_desc),
             done = null, action = stringResource(R.string.action_open_settings),
-            onAction = { Scheduler.openAppSettings(context) },
+            onAction = { Scheduler.openPhoneSettings(context) },
         )
 
         Spacer(Modifier.size(8.dp))

@@ -131,7 +131,7 @@ S = {
 "perm_notifications": ("Notifications", "Notifikasi"),
 "perm_battery": ("Unrestricted battery", "Baterai tanpa batasan"),
 "perm_samsung_title": ("Samsung: never sleeping apps", "Samsung: aplikasi tidak pernah tidur"),
-"perm_samsung_desc": ("In Settings › Battery › Background usage limits, add StreakTok to Never sleeping apps.", "Di Pengaturan › Baterai › Batas penggunaan latar belakang, tambahkan StreakTok ke Aplikasi tidak pernah tidur."),
+"perm_samsung_desc": ("Not in App info: open phone Settings › Battery › Background usage limits › Never sleeping apps, then add StreakTok.", "Bukan di Info aplikasi: buka Pengaturan HP › Baterai › Batas penggunaan latar belakang › Aplikasi tidak pernah tidur, lalu tambahkan StreakTok."),
 "color_title": ("Colours", "Warna"),
 "color_wallpaper": ("Wallpaper", "Wallpaper"),
 "color_violet": ("Violet", "Ungu"),
@@ -153,6 +153,9 @@ S = {
 "log_empty_body": ("Details appear here after the next run.", "Detail muncul di sini setelah run berikutnya."),
 # login
 "login_title": ("Log in to TikTok", "Masuk ke TikTok"),
+"login_phone_layout": ("Use phone layout", "Pakai tampilan HP"),
+"login_desktop_layout": ("Use desktop layout", "Pakai tampilan desktop"),
+"login_hint": ("Page stays blank? Tap the phone icon to switch layout.", "Halaman tetap kosong? Ketuk ikon HP untuk ganti tampilan."),
 "login_success": ("Logged in to TikTok", "Berhasil masuk ke TikTok"),
 # onboarding
 "onboarding_title": ("Keep your TikTok streaks alive", "Jaga streak TikTok-mu tetap hidup"),

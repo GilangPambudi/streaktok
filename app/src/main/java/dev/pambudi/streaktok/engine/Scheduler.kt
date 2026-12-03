@@ -150,6 +150,11 @@ object Scheduler {
         runCatching { context.startActivity(intent) }
     }
 
+    /** Samsung's "Never sleeping apps" list lives under the phone's Battery settings, not App info. */
+    fun openPhoneSettings(context: Context) {
+        runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
     fun openAppSettings(context: Context) {
         val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
             .setData(Uri.parse("package:${context.packageName}"))

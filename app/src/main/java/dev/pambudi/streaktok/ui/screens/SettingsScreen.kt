@@ -307,7 +307,7 @@ fun SettingsScreen(onLogin: () -> Unit, onOpenLog: () -> Unit) {
                     colors = groupItemColors(),
                     headlineContent = { Text(stringResource(R.string.perm_samsung_title)) },
                     supportingContent = { Text(stringResource(R.string.perm_samsung_desc)) },
-                    modifier = Modifier.clickable { Scheduler.openAppSettings(context) },
+                    modifier = Modifier.clickable { Scheduler.openPhoneSettings(context) },
                     trailingContent = { Icon(Icons.AutoMirrored.Filled.OpenInNew, null) },
                 )
             }
