@@ -121,8 +121,8 @@
     <string name="battery_low_desc">Jalankan streak hari ini saat muncul peringatan baterai lemah.</string>
     <string name="perm_notifications">Notifikasi</string>
     <string name="perm_battery">Baterai tanpa batasan</string>
-    <string name="perm_samsung_title">Samsung: aplikasi tidak pernah tidur</string>
-    <string name="perm_samsung_desc">Bukan di Info aplikasi: buka Pengaturan HP › Baterai › Batas penggunaan latar belakang › Aplikasi tidak pernah tidur, lalu tambahkan StreakTok.</string>
+    <string name="perm_samsung_title">Samsung: aplikasi tidak pernah tidur (opsional)</string>
+    <string name="perm_samsung_desc">Kalau StreakTok tidak ada di Pengaturan › Baterai › Batas penggunaan latar belakang › Aplikasi tidak pernah tidur, baterainya sudah tanpa batasan dan tidak perlu apa-apa lagi.</string>
     <string name="color_title">Warna</string>
     <string name="color_wallpaper">Wallpaper</string>
     <string name="color_violet">Ungu</string>

@@ -122,8 +122,8 @@
     <string name="battery_low_desc">Run today\'s streaks when the low battery warning appears.</string>
     <string name="perm_notifications">Notifications</string>
     <string name="perm_battery">Unrestricted battery</string>
-    <string name="perm_samsung_title">Samsung: never sleeping apps</string>
-    <string name="perm_samsung_desc">Not in App info: open phone Settings › Battery › Background usage limits › Never sleeping apps, then add StreakTok.</string>
+    <string name="perm_samsung_title">Samsung: never sleeping apps (optional)</string>
+    <string name="perm_samsung_desc">If StreakTok is missing from Settings › Battery › Background usage limits › Never sleeping apps, its battery is already unrestricted and nothing more is needed.</string>
     <string name="color_title">Colours</string>
     <string name="color_wallpaper">Wallpaper</string>
     <string name="color_violet">Violet</string>

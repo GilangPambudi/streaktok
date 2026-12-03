@@ -148,8 +148,9 @@ fun LoginScreen(onClose: () -> Unit) {
                         }
                         webChromeClient = object : WebChromeClient() {
                             override fun onConsoleMessage(message: ConsoleMessage?): Boolean {
-                                if (message?.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                                    AppStore.log("LOGIN", "console", message.message().take(300))
+                                val level = message?.messageLevel()
+                                if (level == ConsoleMessage.MessageLevel.ERROR || level == ConsoleMessage.MessageLevel.WARNING) {
+                                    AppStore.log("LOGIN", "console:$level", message.message().take(300))
                                 }
                                 return true
                             }
@@ -162,6 +163,11 @@ fun LoginScreen(onClose: () -> Unit) {
                             override fun onPageFinished(view: WebView?, url: String?) {
                                 loading = false
                                 AppStore.log("LOGIN", "-", "Loaded ${url?.take(120)}")
+                                // Snapshot of what the page shows, to debug blank login pages.
+                                view?.evaluateJavascript(
+                                    "(function(){var b=document.body;return (b?b.innerText.length:0)+'|'+document.querySelectorAll('iframe').length+'|'+(b?b.innerText.slice(0,160):'')})()",
+                                ) { AppStore.log("LOGIN", "page", it.take(220)) }
+                                AppStore.flushLog()
                                 if (Session.hasSessionCookie()) finish()
                             }
 
@@ -178,6 +184,10 @@ fun LoginScreen(onClose: () -> Unit) {
                                 return true
                             }
                         }
+                        // Timers are process-wide in WebView; make sure page animations and scripts run.
+                        resumeTimers()
+                        onResume()
+                        AppStore.log("LOGIN", "-", "WebView ${android.webkit.WebView.getCurrentWebViewPackage()?.versionName}")
                         loadUrl(Session.LOGIN_URL)
                         webView = this
                     }
