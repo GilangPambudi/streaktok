@@ -1,6 +1,26 @@
 package dev.pambudi.streaktok.ui
 
-import androidx.annotation.StringRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import dev.pambudi.streaktok.data.MainTab
+import kotlin.math.roundToInt
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.WindowInsets
@@ -51,22 +71,14 @@ object Routes {
     const val LOG = "log"
 }
 
-private data class Tab(val route: String, @StringRes val label: Int, val selected: ImageVector, val icon: ImageVector)
-
-private val tabs = listOf(
-    Tab(Routes.HOME, R.string.tab_home, Icons.Filled.LocalFireDepartment, Icons.Outlined.LocalFireDepartment),
-    Tab(Routes.CHATS, R.string.tab_chats, Icons.Filled.Forum, Icons.Outlined.Forum),
-    Tab(Routes.HISTORY, R.string.tab_history, Icons.Filled.History, Icons.Outlined.History),
-    Tab(Routes.SETTINGS, R.string.tab_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
-)
-
 @Composable
 fun AppRoot() {
     val nav = rememberNavController()
     val settings by AppStore.settings.collectAsStateWithLifecycle()
     val entry by nav.currentBackStackEntryAsState()
     val route = entry?.destination?.route
-    val showBar = tabs.any { it.route == route }
+    val currentTab = MainTab.entries.firstOrNull { it.spec().route == route }
+    val showBar = currentTab != null
     // Decided once: changing a NavHost's start destination later would rebuild the graph.
     val start = remember { if (settings.onboardingDone) Routes.HOME else Routes.ONBOARDING }
 
@@ -78,28 +90,36 @@ fun AppRoot() {
         }
     }
 
-    Scaffold(
-        contentWindowInsets = WindowInsets(0),
-        bottomBar = {
-            if (showBar) {
-                NavigationBar {
-                    tabs.forEach { tab ->
-                        val selected = route == tab.route
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = { goTab(tab.route) },
-                            icon = { Icon(if (selected) tab.selected else tab.icon, null) },
-                            label = { Text(stringResource(tab.label)) },
-                        )
-                    }
+    // Hide while scrolling down, show again when scrolling up (Rivy's auto-hide).
+    var navHidden by remember { mutableStateOf(false) }
+    val autoHide by rememberUpdatedState(settings.navAutoHide)
+    val hideOnScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (autoHide) {
+                    if (available.y < -HIDE_SCROLL_THRESHOLD) navHidden = true
+                    if (available.y > HIDE_SCROLL_THRESHOLD) navHidden = false
                 }
+                return Offset.Zero
             }
-        },
-    ) { padding ->
+        }
+    }
+    LaunchedEffect(route) { navHidden = false }
+    val hide by animateFloatAsState(
+        targetValue = if (!showBar || (settings.navAutoHide && navHidden)) 1f else 0f,
+        label = "nav_hide",
+    )
+    var barHeight by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         NavHost(
             navController = nav,
             startDestination = start,
-            modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+            modifier = Modifier
+                .fillMaxSize()
+                .nestedScroll(hideOnScroll)
+                .padding(bottom = with(density) { (barHeight * (1f - hide)).toDp() }),
             enterTransition = { fadeIn() },
             exitTransition = { fadeOut() },
         ) {
@@ -129,5 +149,19 @@ fun AppRoot() {
             composable(Routes.LOGIN) { LoginScreen(onClose = { nav.popBackStack() }) }
             composable(Routes.LOG) { LogScreen(onBack = { nav.popBackStack() }) }
         }
+        if (showBar) {
+            MainNavBar(
+                style = settings.navStyle,
+                tabs = settings.tabOrder,
+                current = currentTab,
+                onSelect = { goTab(it.spec().route) },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .onSizeChanged { barHeight = it.height }
+                    .offset { IntOffset(0, (barHeight * hide).roundToInt()) },
+            )
+        }
     }
 }
+
+private const val HIDE_SCROLL_THRESHOLD = 6f

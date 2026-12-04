@@ -140,6 +140,9 @@ object AppStore {
             .putBoolean(K_SCHEDULED, s.scheduled)
             .putBoolean(K_ONBOARDED, s.onboardingDone)
             .putString(K_THEME, s.themeColor.name)
+            .putString(K_NAV_STYLE, s.navStyle.name)
+            .putString(K_TAB_ORDER, s.tabOrder.joinToString(",") { it.name })
+            .putBoolean(K_NAV_AUTO_HIDE, s.navAutoHide)
             .commit()
     }
 
@@ -155,7 +158,26 @@ object AppStore {
         scheduled = prefs.getBoolean(K_SCHEDULED, false),
         onboardingDone = prefs.getBoolean(K_ONBOARDED, false),
         themeColor = enumOrDefault(prefs.getString(K_THEME, null), ThemeColor.WALLPAPER),
+        navStyle = enumOrDefault(prefs.getString(K_NAV_STYLE, null), NavStyle.PILL),
+        tabOrder = readTabOrder(),
+        navAutoHide = prefs.getBoolean(K_NAV_AUTO_HIDE, false),
     )
+
+    /** Saved order first; any tab missing from it (e.g. added later) goes at the end. */
+    private fun readTabOrder(): List<MainTab> {
+        val saved = prefs.getString(K_TAB_ORDER, null)?.split(',')
+            ?.mapNotNull { name -> MainTab.entries.firstOrNull { it.name == name } }
+            .orEmpty().distinct()
+        return saved + MainTab.entries.filterNot { it in saved }
+    }
+
+    /** Moves a tab by [by] places, as Rivy's long-press drag does. */
+    fun moveTab(tab: MainTab, by: Int) = updateSettings { s ->
+        val order = s.tabOrder.toMutableList()
+        val from = order.indexOf(tab)
+        val to = (from + by).coerceIn(0, order.lastIndex)
+        if (from < 0 || from == to) s else s.copy(tabOrder = order.apply { add(to, removeAt(from)) })
+    }
 
     /** Sorted, unique, within a day; falls back to 19:00 when empty. */
     fun normalizeTimes(times: List<Int>): List<Int> =
@@ -292,6 +314,9 @@ object AppStore {
     private const val K_SCHEDULED = "scheduled"
     private const val K_ONBOARDED = "onboarding_done"
     private const val K_THEME = "theme_color"
+    private const val K_NAV_STYLE = "nav_style"
+    private const val K_TAB_ORDER = "tab_order"
+    private const val K_NAV_AUTO_HIDE = "nav_auto_hide"
     private const val K_SESSION = "session_valid"
     private const val K_UA = "login_user_agent"
     private const val K_LAST_RUN = "last_run_at"

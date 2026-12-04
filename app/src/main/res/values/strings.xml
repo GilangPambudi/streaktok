@@ -130,6 +130,16 @@
     <string name="color_title">Colours</string>
     <string name="color_wallpaper">Wallpaper</string>
     <string name="color_violet">Violet</string>
+    <string name="section_navbar">Navigation bar</string>
+    <string name="nav_style_title">Style</string>
+    <string name="nav_style_pill">Pill</string>
+    <string name="nav_style_pill_label">Pill + label</string>
+    <string name="nav_style_classic">Classic</string>
+    <string name="nav_auto_hide_title">Hide while scrolling</string>
+    <string name="nav_auto_hide_desc">The bar slides away when you scroll down and comes back when you scroll up.</string>
+    <string name="tab_order_title">Tab order</string>
+    <string name="tab_order_desc">Long-press a tab, then drag it up or down.</string>
+    <string name="tab_order_drag">Drag to reorder</string>
     <string name="language_title">Language</string>
     <string name="lang_system">System</string>
     <string name="lang_english">English</string>

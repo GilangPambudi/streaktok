@@ -129,6 +129,16 @@
     <string name="color_title">Warna</string>
     <string name="color_wallpaper">Wallpaper</string>
     <string name="color_violet">Ungu</string>
+    <string name="section_navbar">Bilah navigasi</string>
+    <string name="nav_style_title">Gaya</string>
+    <string name="nav_style_pill">Pill</string>
+    <string name="nav_style_pill_label">Pill + label</string>
+    <string name="nav_style_classic">Klasik</string>
+    <string name="nav_auto_hide_title">Sembunyikan saat scroll</string>
+    <string name="nav_auto_hide_desc">Bilah turun saat kamu scroll ke bawah dan muncul lagi saat scroll ke atas.</string>
+    <string name="tab_order_title">Urutan tab</string>
+    <string name="tab_order_desc">Tekan lama sebuah tab, lalu geser ke atas atau bawah.</string>
+    <string name="tab_order_drag">Geser untuk mengubah urutan</string>
     <string name="language_title">Bahasa</string>
     <string name="lang_system">Sistem</string>
     <string name="lang_english">English</string>

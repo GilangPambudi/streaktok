@@ -12,6 +12,21 @@ import android.os.LocaleList
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.zIndex
+import dev.pambudi.streaktok.data.MainTab
+import dev.pambudi.streaktok.data.NavStyle
+import dev.pambudi.streaktok.ui.spec
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -367,6 +382,50 @@ fun SettingsScreen(onLogin: () -> Unit, onOpenLog: () -> Unit) {
                 }
             }
 
+            // ── Navigation bar (after Rivy) ──
+            SectionTitle(stringResource(R.string.section_navbar))
+            Group {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.nav_style_title), style = MaterialTheme.typography.bodyLarge)
+                    val styles = listOf(
+                        NavStyle.PILL to R.string.nav_style_pill,
+                        NavStyle.PILL_LABEL to R.string.nav_style_pill_label,
+                        NavStyle.CLASSIC to R.string.nav_style_classic,
+                    )
+                    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                        styles.forEachIndexed { i, (value, label) ->
+                            SegmentedButton(
+                                selected = settings.navStyle == value,
+                                onClick = { AppStore.updateSettings { it.copy(navStyle = value) } },
+                                shape = SegmentedButtonDefaults.itemShape(i, styles.size),
+                            ) { Text(stringResource(label), maxLines = 1) }
+                        }
+                    }
+                }
+                Divider()
+                SwitchRow(
+                    title = stringResource(R.string.nav_auto_hide_title),
+                    subtitle = stringResource(R.string.nav_auto_hide_desc),
+                    checked = settings.navAutoHide,
+                    onChange = { on -> AppStore.updateSettings { it.copy(navAutoHide = on) } },
+                )
+                Divider()
+                Column(Modifier.padding(vertical = 12.dp)) {
+                    Text(
+                        stringResource(R.string.tab_order_title),
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                    Text(
+                        stringResource(R.string.tab_order_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                    )
+                    TabOrderList(settings.tabOrder) { tab, by -> AppStore.moveTab(tab, by) }
+                }
+            }
+
             // ── About ──
             SectionTitle(stringResource(R.string.section_about))
             Group {
@@ -513,6 +572,63 @@ private fun LanguagePicker(context: Context) {
         }
     }
 }
+
+/** Long-press a row and drag it up or down, as in Rivy's tab order editor. */
+@Composable
+private fun TabOrderList(order: List<MainTab>, onMove: (MainTab, Int) -> Unit) {
+    val currentOrder by rememberUpdatedState(order)
+    val stepPx = with(LocalDensity.current) { TAB_ROW_STEP.toPx() }
+    var dragging by remember { mutableStateOf<MainTab?>(null) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    val colors = MaterialTheme.colorScheme
+
+    order.forEach { tab ->
+        key(tab) {
+            val active = tab == dragging
+            val spec = tab.spec()
+            Row(
+                modifier = Modifier
+                    .zIndex(if (active) 1f else 0f)
+                    .graphicsLayer { translationY = if (active) dragOffset else 0f }
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                    .height(TAB_ROW_HEIGHT)
+                    .shadow(if (active) 8.dp else 0.dp, RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(if (active) colors.secondaryContainer else colors.surfaceContainer)
+                    .pointerInput(tab) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { dragging = tab; dragOffset = 0f },
+                            onDragEnd = { dragging = null },
+                            onDragCancel = { dragging = null },
+                            onDrag = { change, amount ->
+                                change.consume()
+                                dragOffset += amount.y
+                                val index = currentOrder.indexOf(tab)
+                                if (dragOffset > stepPx / 2 && index < currentOrder.lastIndex) {
+                                    onMove(tab, 1)
+                                    dragOffset -= stepPx
+                                } else if (dragOffset < -stepPx / 2 && index > 0) {
+                                    onMove(tab, -1)
+                                    dragOffset += stepPx
+                                }
+                            },
+                        )
+                    }
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(spec.icon, null, tint = colors.onSurfaceVariant)
+                Text(stringResource(spec.label), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                Icon(Icons.Filled.DragHandle, stringResource(R.string.tab_order_drag), tint = colors.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+private val TAB_ROW_HEIGHT = 52.dp
+private val TAB_ROW_STEP = 60.dp
 
 fun openUrl(context: Context, url: String) {
     runCatching {

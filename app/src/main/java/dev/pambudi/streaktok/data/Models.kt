@@ -62,6 +62,12 @@ enum class ChatPriority { MIXED, FRIENDS_FIRST, GROUPS_FIRST }
 
 enum class ThemeColor { WALLPAPER, VIOLET }
 
+/** Bottom navigation looks, after Rivy's navbar styles (no + button here, so no centre variant). */
+enum class NavStyle { CLASSIC, PILL, PILL_LABEL }
+
+/** Main tabs, in their default order. */
+enum class MainTab { HOME, CHATS, HISTORY, SETTINGS }
+
 data class AppSettings(
     val message: String = DEFAULT_MESSAGE,
     val randomizeMessages: Boolean = false,
@@ -75,6 +81,9 @@ data class AppSettings(
     val scheduled: Boolean = false,
     val onboardingDone: Boolean = false,
     val themeColor: ThemeColor = ThemeColor.WALLPAPER,
+    val navStyle: NavStyle = NavStyle.PILL,
+    val tabOrder: List<MainTab> = MainTab.entries.toList(),
+    val navAutoHide: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_MESSAGE = "🔥"
