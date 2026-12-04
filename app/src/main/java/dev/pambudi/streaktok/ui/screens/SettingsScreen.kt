@@ -2,6 +2,7 @@
 
 package dev.pambudi.streaktok.ui.screens
 
+import dev.pambudi.streaktok.ui.LocalNavBarSpace
 import android.Manifest
 import android.app.LocaleManager
 import android.content.Context
@@ -445,7 +446,7 @@ fun SettingsScreen(onLogin: () -> Unit, onOpenLog: () -> Unit) {
                     showLicenses = true
                 }
             }
-            Spacer(Modifier.size(24.dp))
+            Spacer(Modifier.size(24.dp + LocalNavBarSpace.current))
         }
     }
 

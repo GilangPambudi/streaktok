@@ -2,6 +2,7 @@
 
 package dev.pambudi.streaktok.ui.screens
 
+import dev.pambudi.streaktok.ui.LocalNavBarSpace
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -157,7 +158,7 @@ fun HomeScreen(onLogin: () -> Unit, onOpenChats: () -> Unit, onOpenSettings: () 
             }
             warnings.forEach { WarningCard(it) }
 
-            Spacer(Modifier.size(8.dp))
+            Spacer(Modifier.size(8.dp + LocalNavBarSpace.current))
         }
     }
 }

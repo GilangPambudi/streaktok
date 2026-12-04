@@ -2,6 +2,7 @@
 
 package dev.pambudi.streaktok.ui.screens
 
+import dev.pambudi.streaktok.ui.LocalNavBarSpace
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -126,6 +127,8 @@ fun ChatsScreen() {
         },
         floatingActionButton = {
             ExtendedFloatingActionButton(
+                // Stays above the floating pill.
+                modifier = Modifier.padding(bottom = LocalNavBarSpace.current),
                 onClick = { editing = ChatTarget() },
                 icon = { Icon(Icons.Filled.Add, null) },
                 text = { Text(stringResource(R.string.action_add_chat)) },
@@ -142,7 +145,7 @@ fun ChatsScreen() {
         } else {
             LazyColumn(
                 Modifier.fillMaxSize().padding(padding),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp + LocalNavBarSpace.current),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {

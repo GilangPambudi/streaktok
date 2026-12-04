@@ -2,6 +2,7 @@
 
 package dev.pambudi.streaktok.ui.screens
 
+import dev.pambudi.streaktok.ui.LocalNavBarSpace
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -98,7 +99,7 @@ fun HistoryScreen() {
 
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(12.dp),
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 12.dp + LocalNavBarSpace.current),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item {

@@ -2,6 +2,7 @@
 
 package dev.pambudi.streaktok.ui
 
+import androidx.compose.runtime.compositionLocalOf
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -97,6 +98,12 @@ fun hasNotificationPermission(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
 // ── Small shared pieces ────────────────────────────────────────────────────
+
+/**
+ * Room the floating pill navbar covers at the bottom of tab screens. Like Rivy, content scrolls behind
+ * the pill instead of stopping above it, so scrollable screens end with this much space.
+ */
+val LocalNavBarSpace = compositionLocalOf { 0.dp }
 
 /** Tab screens sit above the navigation bar, which already handles the bottom inset. */
 val TabInsets: WindowInsets

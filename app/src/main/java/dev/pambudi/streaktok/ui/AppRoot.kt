@@ -1,5 +1,8 @@
 package dev.pambudi.streaktok.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.unit.dp
+import dev.pambudi.streaktok.data.NavStyle
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -113,13 +116,19 @@ fun AppRoot() {
     val density = LocalDensity.current
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+        CompositionLocalProvider(
+            LocalNavBarSpace provides if (showBar && settings.navStyle != NavStyle.CLASSIC) with(density) { barHeight.toDp() } else 0.dp,
+        ) {
         NavHost(
             navController = nav,
             startDestination = start,
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(hideOnScroll)
-                .padding(bottom = with(density) { (barHeight * (1f - hide)).toDp() }),
+                // Classic bar: content stops above it. Pill: content runs behind it, as in Rivy.
+                .padding(
+                    bottom = if (settings.navStyle == NavStyle.CLASSIC) with(density) { (barHeight * (1f - hide)).toDp() } else 0.dp,
+                ),
             enterTransition = { fadeIn() },
             exitTransition = { fadeOut() },
         ) {
@@ -148,6 +157,7 @@ fun AppRoot() {
             }
             composable(Routes.LOGIN) { LoginScreen(onClose = { nav.popBackStack() }) }
             composable(Routes.LOG) { LogScreen(onBack = { nav.popBackStack() }) }
+        }
         }
         if (showBar) {
             MainNavBar(
