@@ -67,8 +67,8 @@ data class AppSettings(
     val randomizeMessages: Boolean = false,
     val intervalHours: Int = DEFAULT_INTERVAL_HOURS,
     val useFixedTime: Boolean = false,
-    val fixedHour: Int = 19,
-    val fixedMinute: Int = 0,
+    /** Run times for the "set times" mode, as minutes after midnight, sorted, never empty. */
+    val fixedTimes: List<Int> = listOf(DEFAULT_FIXED_TIME),
     val chatPriority: ChatPriority = ChatPriority.MIXED,
     val skipUnreachable: Boolean = true,
     val sendOnBatteryLow: Boolean = true,
@@ -79,6 +79,7 @@ data class AppSettings(
     companion object {
         const val DEFAULT_MESSAGE = "🔥"
         const val DEFAULT_INTERVAL_HOURS = 23
+        const val DEFAULT_FIXED_TIME = 19 * 60
     }
 }
 

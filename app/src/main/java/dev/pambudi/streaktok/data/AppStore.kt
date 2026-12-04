@@ -133,8 +133,7 @@ object AppStore {
             .putBoolean(K_RANDOMIZE, s.randomizeMessages)
             .putInt(K_INTERVAL, s.intervalHours.coerceIn(1, 23))
             .putBoolean(K_FIXED, s.useFixedTime)
-            .putInt(K_FIXED_H, s.fixedHour)
-            .putInt(K_FIXED_M, s.fixedMinute)
+            .putString(K_FIXED_TIMES, normalizeTimes(s.fixedTimes).joinToString(","))
             .putString(K_PRIORITY, s.chatPriority.name)
             .putBoolean(K_SKIP, s.skipUnreachable)
             .putBoolean(K_BATTERY, s.sendOnBatteryLow)
@@ -149,8 +148,7 @@ object AppStore {
         randomizeMessages = prefs.getBoolean(K_RANDOMIZE, false),
         intervalHours = prefs.getInt(K_INTERVAL, AppSettings.DEFAULT_INTERVAL_HOURS),
         useFixedTime = prefs.getBoolean(K_FIXED, false),
-        fixedHour = prefs.getInt(K_FIXED_H, 19),
-        fixedMinute = prefs.getInt(K_FIXED_M, 0),
+        fixedTimes = readFixedTimes(),
         chatPriority = enumOrDefault(prefs.getString(K_PRIORITY, null), ChatPriority.MIXED),
         skipUnreachable = prefs.getBoolean(K_SKIP, true),
         sendOnBatteryLow = prefs.getBoolean(K_BATTERY, true),
@@ -158,6 +156,20 @@ object AppStore {
         onboardingDone = prefs.getBoolean(K_ONBOARDED, false),
         themeColor = enumOrDefault(prefs.getString(K_THEME, null), ThemeColor.WALLPAPER),
     )
+
+    /** Sorted, unique, within a day; falls back to 19:00 when empty. */
+    fun normalizeTimes(times: List<Int>): List<Int> =
+        times.filter { it in 0 until 24 * 60 }.distinct().sorted().ifEmpty { listOf(AppSettings.DEFAULT_FIXED_TIME) }
+
+    private fun readFixedTimes(): List<Int> {
+        prefs.getString(K_FIXED_TIMES, null)?.let { raw ->
+            return normalizeTimes(raw.split(',').mapNotNull { it.trim().toIntOrNull() })
+        }
+        // Builds before multiple times kept a single hour and minute.
+        val h = prefs.getInt(K_FIXED_H, 19)
+        val m = prefs.getInt(K_FIXED_M, 0)
+        return listOf(h * 60 + m)
+    }
 
     // ── Engine bookkeeping ─────────────────────────────────────────────────
 
@@ -273,6 +285,7 @@ object AppStore {
     private const val K_FIXED = "use_fixed_time"
     private const val K_FIXED_H = "fixed_hour"
     private const val K_FIXED_M = "fixed_minute"
+    private const val K_FIXED_TIMES = "fixed_times"
     private const val K_PRIORITY = "chat_priority"
     private const val K_SKIP = "skip_unreachable"
     private const val K_BATTERY = "send_on_battery_low"

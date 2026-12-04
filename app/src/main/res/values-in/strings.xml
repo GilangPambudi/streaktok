@@ -103,9 +103,12 @@
     <string name="auto_off_desc">Streak hanya dikirim saat kamu menekan Kirim sekarang.</string>
     <string name="schedule_mode">Jadwal</string>
     <string name="schedule_interval">Tiap beberapa jam</string>
-    <string name="schedule_daily">Harian di jam tetap</string>
-    <string name="schedule_daily_at">Jalan pada</string>
-    <string name="schedule_daily_note">Jam tetap berarti jarak antar pesan tepat 24 jam, mepet dengan batas streak.</string>
+    <string name="schedule_daily">Di jam tertentu</string>
+    <string name="schedule_times_label">Jalan setiap hari jam</string>
+    <string name="schedule_add_time">Tambah jam</string>
+    <string name="schedule_remove_time">Hapus jam</string>
+    <string name="schedule_daily_at">Ubah jam</string>
+    <string name="schedule_daily_note">Tiap chat tetap dikirimi satu pesan per hari: jam berikutnya hanya mengirim ke chat yang gagal atau terlewat sebelumnya. Dengan satu jam saja, jaraknya tepat 24 jam, mepet dengan batas streak, jadi tambahkan jam kedua sebagai cadangan.</string>
     <string name="schedule_interval_note">23 jam (default) menjaga tiap pesan tetap di bawah batas streak 24 jam.</string>
     <string name="message_label">Pesan streak</string>
     <string name="message_help">Dikirim ke semua chat. Boleh pakai emoji.</string>

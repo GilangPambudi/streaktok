@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 
 package dev.pambudi.streaktok.ui.screens
 
@@ -15,6 +15,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,17 +29,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.WarningAmber
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -91,6 +97,8 @@ import dev.pambudi.streaktok.ui.formatWhen
 import dev.pambudi.streaktok.ui.hasNotificationPermission
 import java.util.Locale
 
+private fun formatClock(minutes: Int) = String.format(Locale.ROOT, "%02d:%02d", minutes / 60, minutes % 60)
+
 const val RELEASES_URL = "https://github.com/GilangPambudi/streaktok/releases"
 private const val ORIGINAL_URL = "https://github.com/Jon2G/TiktokStreakSaver"
 
@@ -109,6 +117,8 @@ fun SettingsScreen(onLogin: () -> Unit, onOpenLog: () -> Unit) {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { resumeTick++ }
     var showLicenses by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
+    // The time being changed in the picker; null adds a new one.
+    var editingTime by remember { mutableStateOf<Int?>(null) }
     var confirmLogout by remember { mutableStateOf(false) }
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
@@ -187,15 +197,37 @@ fun SettingsScreen(onLogin: () -> Unit, onOpenLog: () -> Unit) {
                         ) { Text(stringResource(R.string.schedule_daily)) }
                     }
                     if (settings.useFixedTime) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                stringResource(R.string.schedule_daily_at),
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.weight(1f),
-                            )
-                            OutlinedButton(onClick = { showTimePicker = true }) {
-                                Text(String.format(Locale.ROOT, "%02d:%02d", settings.fixedHour, settings.fixedMinute))
+                        Text(
+                            stringResource(R.string.schedule_times_label),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            settings.fixedTimes.forEach { minutes ->
+                                InputChip(
+                                    selected = false,
+                                    onClick = { editingTime = minutes; showTimePicker = true },
+                                    label = { Text(formatClock(minutes), style = MaterialTheme.typography.titleMedium) },
+                                    trailingIcon = if (settings.fixedTimes.size > 1) {
+                                        {
+                                            Icon(
+                                                Icons.Filled.Close,
+                                                stringResource(R.string.schedule_remove_time),
+                                                Modifier.size(18.dp).clickable {
+                                                    changeSchedule(context) { it.copy(fixedTimes = it.fixedTimes - minutes) }
+                                                },
+                                            )
+                                        }
+                                    } else null,
+                                )
                             }
+                            AssistChip(
+                                onClick = { editingTime = null; showTimePicker = true },
+                                label = { Text(stringResource(R.string.schedule_add_time)) },
+                                leadingIcon = { Icon(Icons.Filled.Add, null, Modifier.size(18.dp)) },
+                            )
                         }
                         Text(
                             stringResource(R.string.schedule_daily_note),
@@ -359,14 +391,17 @@ fun SettingsScreen(onLogin: () -> Unit, onOpenLog: () -> Unit) {
     }
 
     if (showTimePicker) {
-        val state = rememberTimePickerState(settings.fixedHour, settings.fixedMinute, is24Hour = true)
+        val initial = editingTime ?: (settings.fixedTimes.last() + 4 * 60).coerceAtMost(23 * 60)
+        val state = rememberTimePickerState(initial / 60, initial % 60, is24Hour = true)
         AlertDialog(
             onDismissRequest = { showTimePicker = false },
-            title = { Text(stringResource(R.string.schedule_daily_at)) },
+            title = { Text(stringResource(if (editingTime == null) R.string.schedule_add_time else R.string.schedule_daily_at)) },
             text = { TimePicker(state = state) },
             confirmButton = {
                 TextButton(onClick = {
-                    changeSchedule(context) { it.copy(fixedHour = state.hour, fixedMinute = state.minute) }
+                    val picked = state.hour * 60 + state.minute
+                    val old = editingTime
+                    changeSchedule(context) { st -> st.copy(fixedTimes = (if (old == null) st.fixedTimes else st.fixedTimes - old) + picked) }
                     showTimePicker = false
                 }) { Text(stringResource(R.string.action_save)) }
             },

@@ -20,14 +20,15 @@ object Scheduler {
     const val EXTRA_TARGET_IDS = "target_ids"
     private const val ALARM_REQUEST = 1001
 
-    /** Next normal slot: fixed daily time, or last run + interval (never in the past). */
+    /** Next normal slot: the next of the set daily times, or last run + interval (never in the past). */
     fun scheduleNextRun(context: Context) {
         val s = AppStore.settings.value
         val now = LocalDateTime.now()
         val next: LocalDateTime = if (s.useFixedTime) {
-            var t = LocalDate.now().atTime(s.fixedHour, s.fixedMinute)
-            if (!t.isAfter(now)) t = t.plusDays(1)
-            t
+            val times = AppStore.normalizeTimes(s.fixedTimes)
+            val today = LocalDate.now()
+            times.map { today.atTime(it / 60, it % 60) }.firstOrNull { it.isAfter(now) }
+                ?: today.plusDays(1).atTime(times.first() / 60, times.first() % 60)
         } else {
             val last = AppStore.engine.value.lastRunAt
             if (last != null) {

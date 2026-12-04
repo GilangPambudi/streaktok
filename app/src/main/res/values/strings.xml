@@ -104,9 +104,12 @@
     <string name="auto_off_desc">Streaks are only sent when you tap Send now.</string>
     <string name="schedule_mode">Schedule</string>
     <string name="schedule_interval">Every few hours</string>
-    <string name="schedule_daily">Daily at a time</string>
-    <string name="schedule_daily_at">Run at</string>
-    <string name="schedule_daily_note">A fixed time means exactly 24 hours between messages, which is close to the streak limit.</string>
+    <string name="schedule_daily">At set times</string>
+    <string name="schedule_times_label">Run every day at</string>
+    <string name="schedule_add_time">Add time</string>
+    <string name="schedule_remove_time">Remove time</string>
+    <string name="schedule_daily_at">Change time</string>
+    <string name="schedule_daily_note">Each chat still gets one message a day: later times only send to chats that failed or were missed earlier. With a single time the gap is exactly 24 hours, close to the streak limit, so add a second time as a backup.</string>
     <string name="schedule_interval_note">23 hours (default) keeps every message inside the 24-hour streak window.</string>
     <string name="message_label">Streak message</string>
     <string name="message_help">Sent to every chat. Emoji are fine.</string>
