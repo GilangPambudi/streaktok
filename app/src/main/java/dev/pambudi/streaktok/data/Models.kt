@@ -18,6 +18,8 @@ data class ChatTarget(
     val successCount: Int = 0,
     val failureCount: Int = 0,
     val consecutiveFailures: Int = 0,
+    /** Own daily send times (minutes after midnight); null = follow the app-wide schedule. */
+    val times: List<Int>? = null,
 ) {
     /** What the automation script searches for: groups have no @handle, so they match by name. */
     val target: String get() = if (isGroup) displayName.trim() else username.trim().removePrefix("@")

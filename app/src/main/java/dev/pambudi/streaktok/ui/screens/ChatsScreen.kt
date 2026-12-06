@@ -2,6 +2,14 @@
 
 package dev.pambudi.streaktok.ui.screens
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.ui.Alignment
+import dev.pambudi.streaktok.engine.Scheduler
+import dev.pambudi.streaktok.ui.TimeChips
+import dev.pambudi.streaktok.ui.formatClock
 import dev.pambudi.streaktok.ui.LocalNavBarSpace
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -161,7 +169,10 @@ fun ChatsScreen() {
                     ChatRow(
                         chat = chat,
                         onClick = { editing = chat },
-                        onToggle = { on -> AppStore.updateChat(chat.id) { it.copy(enabled = on) } },
+                        onToggle = { on ->
+                            AppStore.updateChat(chat.id) { it.copy(enabled = on) }
+                            Scheduler.rearm(context)
+                        },
                     )
                 }
             }
@@ -173,8 +184,8 @@ fun ChatsScreen() {
             initial = chat,
             isNew = chats.none { it.id == chat.id },
             onDismiss = { editing = null },
-            onSave = { AppStore.upsertChat(it); editing = null },
-            onDelete = { AppStore.deleteChat(chat.id); editing = null },
+            onSave = { AppStore.upsertChat(it); Scheduler.rearm(context); editing = null },
+            onDelete = { AppStore.deleteChat(chat.id); Scheduler.rearm(context); editing = null },
         )
     }
 }
@@ -210,6 +221,14 @@ private fun ChatRow(chat: ChatTarget, onClick: () -> Unit, onToggle: (Boolean) -
                     if (!chat.isGroup && chat.displayName.isNotBlank()) {
                         Text("@${chat.username.removePrefix("@")}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Filled.Alarm, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            chat.times?.joinToString(", ") { formatClock(it) } ?: stringResource(R.string.chat_schedule_app),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     when {
                         !chat.enabled -> StatusPill(stringResource(R.string.chat_paused), Tone.NEUTRAL)
                         chat.sentToday() -> StatusPill(
@@ -239,6 +258,7 @@ private fun ChatDialog(
     var isGroup by remember { mutableStateOf(initial.isGroup) }
     var username by remember { mutableStateOf(initial.username) }
     var name by remember { mutableStateOf(initial.displayName) }
+    var ownTimes by remember { mutableStateOf(initial.times) }
     var confirmDelete by remember { mutableStateOf(false) }
 
     val valid = if (isGroup) name.isNotBlank() else username.trim().removePrefix("@").isNotBlank()
@@ -247,7 +267,7 @@ private fun ChatDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(if (isNew) R.string.chat_add_title else R.string.chat_edit_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     SegmentedButton(
                         selected = !isGroup,
@@ -284,6 +304,28 @@ private fun ChatDialog(
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                Text(stringResource(R.string.chat_schedule_title), style = MaterialTheme.typography.titleSmall)
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    SegmentedButton(
+                        selected = ownTimes == null,
+                        onClick = { ownTimes = null },
+                        shape = SegmentedButtonDefaults.itemShape(0, 2),
+                    ) { Text(stringResource(R.string.chat_schedule_follow), maxLines = 1) }
+                    SegmentedButton(
+                        selected = ownTimes != null,
+                        onClick = { if (ownTimes == null) ownTimes = AppStore.settings.value.fixedTimes },
+                        shape = SegmentedButtonDefaults.itemShape(1, 2),
+                    ) { Text(stringResource(R.string.chat_schedule_own), maxLines = 1) }
+                }
+                val own = ownTimes
+                if (own != null) {
+                    TimeChips(own) { ownTimes = it }
+                    Text(
+                        stringResource(R.string.chat_schedule_own_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
                 if (!isNew) {
                     TextButton(onClick = { confirmDelete = true }) {
                         Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
@@ -300,6 +342,7 @@ private fun ChatDialog(
                             isGroup = isGroup,
                             username = if (isGroup) "" else username.trim().removePrefix("@"),
                             displayName = name.trim(),
+                            times = ownTimes?.distinct()?.sorted()?.ifEmpty { null },
                         ),
                     )
                 },

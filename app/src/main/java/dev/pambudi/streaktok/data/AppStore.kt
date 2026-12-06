@@ -227,6 +227,16 @@ object AppStore {
         _engine.value = _engine.value.copy(lastRunFailed = failed, lastFailureReason = reason)
     }
 
+    /** When the app-wide schedule is next due (chats without own times follow it). */
+    var nextGlobalAt: Long?
+        get() = prefs.getLong(K_NEXT_GLOBAL, 0L).takeIf { it > 0 }
+        set(value) { prefs.edit().putLong(K_NEXT_GLOBAL, value ?: 0L).commit() }
+
+    /** Last run that served the app-wide schedule; the interval counts from here. */
+    var lastGlobalRunAt: Long?
+        get() = prefs.getLong(K_LAST_GLOBAL, 0L).takeIf { it > 0 }
+        set(value) { prefs.edit().putLong(K_LAST_GLOBAL, value ?: 0L).commit() }
+
     fun setScheduled(scheduled: Boolean) = updateSettings { it.copy(scheduled = scheduled) }
 
     /** Today's retry count; resets automatically when the stored date is not today. */
@@ -324,6 +334,8 @@ object AppStore {
     private const val K_LAST_FAILED = "last_run_failed"
     private const val K_FAIL_REASON = "last_failure_reason"
     private const val K_RETRY_DATE = "retry_date"
+    private const val K_NEXT_GLOBAL = "next_global_at"
+    private const val K_LAST_GLOBAL = "last_global_run_at"
     private const val K_RETRY_COUNT = "retry_count"
     private const val K_BATTERY_DATE = "battery_anticipation_date"
 }

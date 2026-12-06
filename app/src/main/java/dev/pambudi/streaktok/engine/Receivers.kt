@@ -43,7 +43,7 @@ class BatteryLowReceiver : BroadcastReceiver() {
             Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() == today
         } == true
         if (!anyPending && lastRunToday) return
-        if (Scheduler.runNow(context)) {
+        if (Scheduler.runNow(context, manual = true)) {
             AppStore.markBatteryAnticipationUsedToday()
             AppStore.log("BATTERY", "-", "Battery low — running today's streaks early")
         }

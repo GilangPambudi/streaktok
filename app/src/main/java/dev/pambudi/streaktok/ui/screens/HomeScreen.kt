@@ -120,7 +120,7 @@ fun HomeScreen(onLogin: () -> Unit, onOpenChats: () -> Unit, onOpenSettings: () 
             // Equal-size action buttons: priority is shown by colour, not by size (GDDS).
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(
-                    onClick = { Scheduler.runNow(context) },
+                    onClick = { Scheduler.runNow(context, manual = true) },
                     enabled = !live.running && enabled.isNotEmpty(),
                     modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                 ) {

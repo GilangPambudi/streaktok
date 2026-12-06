@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import dev.pambudi.streaktok.data.AppStore
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -18,36 +19,88 @@ import java.time.ZoneId
 object Scheduler {
     const val ACTION_ALARM = "dev.pambudi.streaktok.action.STREAK_ALARM"
     const val EXTRA_TARGET_IDS = "target_ids"
+    const val EXTRA_MANUAL = "manual"
     private const val ALARM_REQUEST = 1001
 
-    /** Next normal slot: the next of the set daily times, or last run + interval (never in the past). */
-    fun scheduleNextRun(context: Context) {
+    private val zone: ZoneId get() = ZoneId.systemDefault()
+    private fun millis(t: LocalDateTime) = t.atZone(zone).toInstant().toEpochMilli()
+    private fun at(day: LocalDate, minutes: Int) = day.atTime(minutes / 60, minutes % 60)
+
+    /** First of [times] (minutes after midnight) that is after now, today or tomorrow. */
+    private fun nextOf(times: List<Int>, now: LocalDateTime): LocalDateTime {
+        val sorted = AppStore.normalizeTimes(times)
+        val today = now.toLocalDate()
+        return sorted.map { at(today, it) }.firstOrNull { it.isAfter(now) } ?: at(today.plusDays(1), sorted.first())
+    }
+
+    /** When the app-wide schedule is next due: the next set time, or last global run + interval. */
+    private fun computeGlobalNext(): Long {
         val s = AppStore.settings.value
         val now = LocalDateTime.now()
-        val next: LocalDateTime = if (s.useFixedTime) {
-            val times = AppStore.normalizeTimes(s.fixedTimes)
-            val today = LocalDate.now()
-            times.map { today.atTime(it / 60, it % 60) }.firstOrNull { it.isAfter(now) }
-                ?: today.plusDays(1).atTime(times.first() / 60, times.first() % 60)
-        } else {
-            val last = AppStore.engine.value.lastRunAt
-            if (last != null) {
-                val t = LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(last), ZoneId.systemDefault())
-                    .plusHours(s.intervalHours.toLong())
-                if (t.isBefore(now)) now.plusMinutes(1) else t
-            } else {
-                now.plusHours(s.intervalHours.toLong())
-            }
-        }
-        scheduleAt(context, next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli())
+        if (s.useFixedTime) return millis(nextOf(s.fixedTimes, now))
+        val last = AppStore.lastGlobalRunAt ?: AppStore.engine.value.lastRunAt
+            ?: return millis(now.plusHours(s.intervalHours.toLong()))
+        val t = LocalDateTime.ofInstant(Instant.ofEpochMilli(last), zone).plusHours(s.intervalHours.toLong())
+        return millis(if (t.isBefore(now)) now.plusMinutes(1) else t)
+    }
+
+    /** Earliest own time of any enabled chat that has its own schedule. */
+    private fun nextOwnAt(): Long? {
+        val times = AppStore.enabledChats().mapNotNull { it.times }.flatten().distinct()
+        if (times.isEmpty()) return null
+        return millis(nextOf(times, LocalDateTime.now()))
+    }
+
+    private fun anyFollowsGlobal() = AppStore.enabledChats().any { it.times == null }
+
+    /** Sets the alarm to whichever comes first: the app-wide slot or a chat's own time. */
+    private fun arm(context: Context) {
+        val global = AppStore.nextGlobalAt.takeIf { anyFollowsGlobal() || AppStore.enabledChats().isEmpty() }
+        val next = listOfNotNull(global, nextOwnAt()).minOrNull() ?: computeGlobalNext()
+        scheduleAt(context, next)
         AppStore.setScheduled(true)
     }
 
-    /** Retry in one hour without touching the last-run time. */
-    private fun scheduleRetryInOneHour(context: Context) {
-        scheduleAt(context, System.currentTimeMillis() + 60 * 60 * 1000L)
-        AppStore.setScheduled(true)
+    /** Recomputes the app-wide slot and re-arms. */
+    fun scheduleNextRun(context: Context) {
+        AppStore.nextGlobalAt = computeGlobalNext()
+        arm(context)
     }
+
+    /** Re-arms after chats or their times changed, keeping the app-wide slot unless it has passed. */
+    fun rearm(context: Context) {
+        if (!AppStore.settings.value.scheduled) return
+        val g = AppStore.nextGlobalAt
+        if (g == null || g < System.currentTimeMillis() - DUE_SLACK_MS) AppStore.nextGlobalAt = computeGlobalNext()
+        arm(context)
+    }
+
+    /** Retry in one hour: a retry re-runs everything still due, so it also counts as an app-wide slot. */
+    private fun scheduleRetryInOneHour(context: Context) {
+        AppStore.nextGlobalAt = System.currentTimeMillis() + 60 * 60 * 1000L
+        arm(context)
+    }
+
+    /** True when the app-wide slot has come (within a small slack for alarm delays). */
+    fun isGlobalDue(nowMillis: Long = System.currentTimeMillis()): Boolean {
+        val g = AppStore.nextGlobalAt ?: return true
+        return nowMillis >= g - DUE_SLACK_MS
+    }
+
+    /**
+     * Whether a scheduled run should message this chat now. Own times: one of them has passed today.
+     * App-wide set times: one of those has passed today. App-wide interval: the slot has come.
+     * (Chats already messaged today are skipped separately.)
+     */
+    fun isDue(chat: dev.pambudi.streaktok.data.ChatTarget, now: LocalDateTime, globalDue: Boolean): Boolean {
+        val limit = now.plusMinutes(2)
+        val today = now.toLocalDate()
+        chat.times?.let { own -> return own.any { at(today, it).isBefore(limit) } }
+        val s = AppStore.settings.value
+        return if (s.useFixedTime) s.fixedTimes.any { at(today, it).isBefore(limit) } else globalDue
+    }
+
+    private const val DUE_SLACK_MS = 2 * 60 * 1000L
 
     /**
      * Schedules an hourly retry while today's budget lasts. Returns the 1-based attempt,
@@ -98,10 +151,13 @@ object Scheduler {
         )
     }
 
-    /** Starts a full run now. Returns false when a run is already in progress. */
-    fun runNow(context: Context): Boolean {
+    /**
+     * Starts a run now. [manual] (Send now, low battery) messages everyone not yet messaged today;
+     * otherwise only chats whose schedule is due. Returns false when a run is already in progress.
+     */
+    fun runNow(context: Context, manual: Boolean = false): Boolean {
         if (StreakService.isRunning) return false
-        return startService(context, Intent(context, StreakService::class.java))
+        return startService(context, Intent(context, StreakService::class.java).putExtra(EXTRA_MANUAL, manual))
     }
 
     /** Runs only the given chats; the normal schedule is left as it is. */

@@ -52,6 +52,9 @@ class StreakService : Service() {
     private var index = 0
     private var attempts = 0
     private var targetIds: Set<String>? = null
+    private var manualRun = false
+    private var globalRun = false
+    private var notDueCount = 0
     private var results = mutableListOf<ChatResult>()
     private var disabled = mutableListOf<String>()
     private var skippedAlreadySent = 0
@@ -103,6 +106,7 @@ class StreakService : Service() {
         targetIds = intent?.getStringExtra(Scheduler.EXTRA_TARGET_IDS)
             ?.split(',')?.map { it.trim() }?.filter { it.isNotEmpty() }?.toSet()
             ?.takeIf { it.isNotEmpty() }
+        manualRun = intent?.getBooleanExtra(Scheduler.EXTRA_MANUAL, false) ?: false
         cancelRequested = false
         completed = false
         main.post { startAutomation() }
@@ -160,11 +164,18 @@ class StreakService : Service() {
                 AppStore.log("SYSTEM", "-", "Targeted retry: ${targeted.size} ids, ${candidates.size} matched")
             }
 
+            // A run serves the app-wide schedule when its slot has come, or when started by hand.
+            globalRun = targeted == null && (manualRun || Scheduler.isGlobalDue())
+            notDueCount = 0
+            val now = java.time.LocalDateTime.now()
             val toSend = mutableListOf<ChatTarget>()
             for (chat in candidates) {
                 if (targeted == null && chat.sentToday()) {
                     skippedAlreadySent++
                     AppStore.log("SKIP", chat.handleLabel, "Already sent today")
+                } else if (targeted == null && !manualRun && !Scheduler.isDue(chat, now, globalRun)) {
+                    notDueCount++
+                    AppStore.log("SKIP", chat.handleLabel, "Not its time yet")
                 } else {
                     toSend += chat
                 }
@@ -180,11 +191,12 @@ class StreakService : Service() {
 
             if (queue.isEmpty()) {
                 val msg = when {
-                    skippedAlreadySent > 0 -> "All $skippedAlreadySent chats already sent today"
+                    notDueCount > 0 && skippedAlreadySent == 0 -> "Nothing due yet"
+                    skippedAlreadySent > 0 -> "All due chats already sent today"
                     targeted != null -> "No matching enabled chats to retry"
                     else -> "No chats configured"
                 }
-                complete(skippedAlreadySent > 0, msg)
+                complete(skippedAlreadySent > 0 || notDueCount > 0, msg, quiet = true)
                 return
             }
 
@@ -437,7 +449,7 @@ class StreakService : Service() {
         }
     }
 
-    private fun complete(success: Boolean, message: String) {
+    private fun complete(success: Boolean, message: String, quiet: Boolean = false) {
         if (completed) {
             shutdown()
             return
@@ -446,8 +458,10 @@ class StreakService : Service() {
         try {
             main.removeCallbacks(attemptTimeout)
             main.removeCallbacks(runTimeout)
-            AppStore.addRun(record(success, if (success) null else message))
+            // A run with nothing to send leaves no history entry and no notification.
+            if (!quiet) AppStore.addRun(record(success, if (success) null else message))
             AppStore.setLastRunAt(System.currentTimeMillis())
+            if (globalRun) AppStore.lastGlobalRunAt = System.currentTimeMillis()
 
             val ok = results.count { it.success }
             val failed = results.filter { !it.success }
@@ -463,14 +477,15 @@ class StreakService : Service() {
             if (skippedAlreadySent > 0) parts += getString(R.string.summary_already, skippedAlreadySent)
             val text = if (parts.isNotEmpty()) getString(R.string.summary_done, parts.joinToString(", "))
             else getString(R.string.summary_stopped, message)
-            Notifier.status(this, getString(R.string.app_name), text)
+            if (!quiet) Notifier.status(this, getString(R.string.app_name), text)
 
             if (AppStore.settings.value.scheduled) {
                 val allOk = success && results.all { it.success }
                 if (allOk) {
                     AppStore.resetTodayRetryCount()
                     AppStore.setLastRunFailed(false, null)
-                    Scheduler.scheduleNextRun(this)
+                    // Only a run that served the app-wide slot moves it on; own-time runs keep it.
+                    if (globalRun) Scheduler.scheduleNextRun(this) else Scheduler.rearm(this)
                 } else {
                     val attempt = Scheduler.tryScheduleRetryOrGiveUp(this, AppStore.REASON_SEND_ERROR)
                     if (attempt > 0) {

@@ -71,6 +71,11 @@
     <string name="field_display_name_help">Hanya ditampilkan di StreakTok.</string>
     <string name="field_group_name">Nama grup</string>
     <string name="field_group_name_help">Persis seperti di judul chat grup.</string>
+    <string name="chat_schedule_title">Jadwal</string>
+    <string name="chat_schedule_follow">Jadwal umum</string>
+    <string name="chat_schedule_own">Jam sendiri</string>
+    <string name="chat_schedule_app">Jadwal umum</string>
+    <string name="chat_schedule_own_note">Dikirim sekali sehari di jam pertama; jam berikutnya hanya mengulang kalau gagal.</string>
     <string name="chat_delete_title">Hapus chat?</string>
     <string name="chat_delete_body">%1$s tidak akan dikirimi pesan streak lagi.</string>
     <string name="export_done">Berhasil diekspor</string>
