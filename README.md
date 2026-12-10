@@ -1,34 +1,50 @@
+<div align="center">
+
 # StreakTok
 
-Android app that sends one message a day to chosen TikTok chats so streaks do not break.
-Private, sideloaded, used on one phone.
+**An Android app that sends one message a day to chosen TikTok chats so streaks do not break.**
 
-Based on [Jon2G/TiktokStreakSaver](https://github.com/Jon2G/TiktokStreakSaver) (MIT):
-its sending engine was translated from C# (.NET MAUI) to Kotlin, and `tiktok_automation.js`
-is used unchanged. The UI is new: Jetpack Compose with Material 3 Expressive.
+[![Build](https://img.shields.io/github/actions/workflow/status/GilangPambudi/streaktok/build.yml?branch=main&style=flat-square&label=Build)](https://github.com/GilangPambudi/streaktok/actions/workflows/build.yml)
+![Android 8+](https://img.shields.io/badge/Android-8%2B%20(API%2026)-1B7F5C?style=flat-square)
+![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack%20Compose-7F52FF?style=flat-square)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+
+[Download APK](https://github.com/GilangPambudi/streaktok/releases/latest) · [Features](#features) · [How it works](#how-it-works) · [Build](#build)
+
+</div>
+
+---
+
+A personal tool: private, sideloaded and used on one phone.
+
+Based on [Jon2G/TiktokStreakSaver](https://github.com/Jon2G/TiktokStreakSaver) (MIT). Its sending engine was translated from C# (.NET MAUI) to Kotlin, and `tiktok_automation.js` is used unchanged. The UI is new: Jetpack Compose with Material 3 Expressive.
+
+## Features
+
+- **Home**: today's progress, a health status for the last run, the next scheduled run, **Send now** and **Retry failed**.
+- **Chats**: add the TikTok chats that should get a daily message, and import or export the list.
+- **History**, plus a log of every run that can be exported.
+- **Schedule**: an interval (every 23 hours by default) or any number of set times a day; each chat can follow it or use its own send times.
+- **Settings**: change the schedule and log in or out of TikTok.
+- Onboarding that walks through the TikTok login, notification permission and battery settings.
+- English and Indonesian.
 
 ## Install
 
-1. Open the latest run in **Actions** (or a tagged **Release**) and download `StreakTok-*.apk`.
+1. Open [Releases](https://github.com/GilangPambudi/streaktok/releases/latest) and download `StreakTok-*.apk`. Every build on `main` is published there.
 2. Install it on the phone and allow installs from that source.
 3. Follow the onboarding: log in to TikTok, allow notifications, set the battery to unrestricted.
 4. Add chats in the **Chats** tab.
 
-Every build is signed with the same key, so a new APK installs over the old one and keeps
-the login and the chat list.
+Every build is signed with the same key, so a new APK installs over the old one and keeps the login and the chat list.
 
 ## How it works
 
-An exact alarm (default every 23 hours) starts a foreground service. The service checks the
-network, opens `tiktok.com/messages` in a hidden WebView with the saved login, and injects
-`app/src/main/assets/tiktok_automation.js` once per chat. Chats already messaged today are skipped.
-Failures retry hourly, up to 3 times a day; after that a high-priority notification asks for a
-manual send.
+Runs are triggered by exact alarms, from the app-wide schedule or a chat's own send times. When a run is due, a foreground service checks the network, opens `tiktok.com/messages` in a hidden WebView with the saved login, and injects `app/src/main/assets/tiktok_automation.js` once per chat that is due. Chats already messaged today are skipped. Failures retry hourly, up to 3 times a day; after that a high-priority notification asks for a manual send.
 
 ## Build
 
-CI builds every push to `main` (`.github/workflows/build.yml`). Tags `v*` also publish a GitHub
-Release. Locally: `./gradlew assembleRelease` (JDK 17+, Android SDK 36).
+CI builds every push to `main` (`.github/workflows/build.yml`) and publishes it as a GitHub Release, so the newest APK is always under Releases → Latest. Tags `v*` publish under their own name. Locally: `./gradlew assembleRelease` (JDK 17+, Android SDK 36).
 
 ## License
 
