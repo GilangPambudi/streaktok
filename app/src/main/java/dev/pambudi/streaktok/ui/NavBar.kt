@@ -4,6 +4,7 @@ package dev.pambudi.streaktok.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,7 +20,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Forum
@@ -53,7 +54,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.pambudi.streaktok.R
@@ -97,7 +97,6 @@ fun MainNavBar(
         NavStyle.PILL, NavStyle.PILL_LABEL -> PillBar(
             tabs = tabs,
             current = current,
-            wideIndicator = style == NavStyle.PILL_LABEL,
             onSelect = onSelect,
             modifier = modifier,
         )
@@ -106,20 +105,21 @@ fun MainNavBar(
 
 private val PILL_HEIGHT = 72.dp
 private val PILL_MARGIN = 16.dp
+private val PILL_INSET = 6.dp
 
 /**
- * Floating pill, after Rivy's PillBar: one indicator that slides between tabs with an
- * expressive spring instead of each tab lighting up on its own.
+ * Floating pill in the Sheesh style: every tab gets an equal slot, and one indicator the size of a
+ * whole slot (icon and label together) slides between them with an expressive spring. Its size never
+ * changes while it moves, only its position.
  */
 @Composable
 private fun PillBar(
     tabs: List<MainTab>,
     current: MainTab?,
-    wideIndicator: Boolean,
     onSelect: (MainTab) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val slots = remember(tabs, wideIndicator) { mutableStateMapOf<Int, LayoutCoordinates>() }
+    val slots = remember(tabs) { mutableStateMapOf<Int, LayoutCoordinates>() }
     var box by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val index = tabs.indexOf(current).coerceAtLeast(0)
     val position by animateFloatAsState(
@@ -127,6 +127,7 @@ private fun PillBar(
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "pill_indicator",
     )
+    val clamped = position.coerceIn(0f, tabs.lastIndex.coerceAtLeast(0).toFloat())
     val density = LocalDensity.current
     val colors = MaterialTheme.colorScheme
 
@@ -135,6 +136,7 @@ private fun PillBar(
         color = colors.surfaceContainerHigh,
         shadowElevation = 8.dp,
         tonalElevation = 3.dp,
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.65f)),
         modifier = modifier
             .navigationBarsPadding()
             .padding(PILL_MARGIN)
@@ -143,13 +145,13 @@ private fun PillBar(
     ) {
         Box(Modifier.fillMaxSize().onGloballyPositioned { box = it }) {
             val origin = box
-            val from = slots[floor(position).toInt()]
-            val to = slots[ceil(position).toInt()]
+            val from = slots[floor(clamped).toInt()]
+            val to = slots[ceil(clamped).toInt()]
             if (origin != null && from != null && to != null && origin.isAttached && from.isAttached && to.isAttached) {
                 val rect: Rect = lerp(
                     origin.localBoundingBoxOf(from),
                     origin.localBoundingBoxOf(to),
-                    position - floor(position),
+                    clamped - floor(clamped),
                 )
                 with(density) {
                     Box(
@@ -157,22 +159,22 @@ private fun PillBar(
                             .offset { IntOffset(rect.left.roundToInt(), rect.top.roundToInt()) }
                             .size(rect.width.toDp(), rect.height.toDp())
                             .clip(CircleShape)
-                            .background(colors.secondaryContainer),
+                            .background(colors.primaryContainer),
                     )
                 }
             }
             Row(
-                Modifier.fillMaxSize().padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.SpaceAround,
+                Modifier.fillMaxSize().padding(PILL_INSET),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 tabs.forEachIndexed { i, tab ->
                     PillTab(
                         spec = tab.spec(),
-                        selected = i == position.roundToInt(),
-                        wideIndicator = wideIndicator,
-                        onIndicatorPlaced = { slots[i] = it },
+                        selected = i == clamped.roundToInt(),
+                        onPlaced = { slots[i] = it },
                         onClick = { onSelect(tab) },
+                        modifier = Modifier.weight(1f),
                     )
                 }
             }
@@ -184,33 +186,28 @@ private fun PillBar(
 private fun PillTab(
     spec: TabSpec,
     selected: Boolean,
-    wideIndicator: Boolean,
-    onIndicatorPlaced: (LayoutCoordinates) -> Unit,
+    onPlaced: (LayoutCoordinates) -> Unit,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
-    val tint = if (selected) colors.onSecondaryContainer else colors.onSurfaceVariant
-    // Pill: the indicator sits behind the icon. Pill + label: it wraps icon and label together.
-    var outer = Modifier.clip(CircleShape)
-    if (wideIndicator) outer = outer.widthIn(min = 76.dp).onGloballyPositioned(onIndicatorPlaced)
+    // Icon and label share one colour; the indicator behind them fills the whole slot.
+    val tint = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
     Column(
-        modifier = outer
-            .clickable(interactionSource = interaction, indication = ripple(), onClick = onClick)
-            .padding(horizontal = if (wideIndicator) 12.dp else 4.dp, vertical = 6.dp),
+        modifier = modifier
+            .fillMaxHeight()
+            .onGloballyPositioned(onPlaced)
+            .clip(CircleShape)
+            .clickable(interactionSource = interaction, indication = ripple(bounded = true), onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (wideIndicator) 2.dp else 4.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
     ) {
-        var iconBox = Modifier.size(width = if (wideIndicator) 24.dp else 60.dp, height = if (wideIndicator) 24.dp else 32.dp)
-        if (!wideIndicator) iconBox = iconBox.onGloballyPositioned(onIndicatorPlaced)
-        Box(iconBox, contentAlignment = Alignment.Center) {
-            Icon(if (selected) spec.selected else spec.icon, null, tint = tint, modifier = Modifier.size(24.dp))
-        }
+        Icon(if (selected) spec.selected else spec.icon, null, tint = tint, modifier = Modifier.size(24.dp))
         Text(
             stringResource(spec.label),
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = if (selected) colors.onSurface else colors.onSurfaceVariant,
+            color = tint,
             maxLines = 1,
         )
     }
