@@ -26,6 +26,8 @@ Based on [Jon2G/TiktokStreakSaver](https://github.com/Jon2G/TiktokStreakSaver) (
 - **History**, plus a log of every run that can be exported.
 - **Schedule**: an interval (every 23 hours by default) or any number of set times a day; each chat can follow it or use its own send times.
 - **Settings**: change the schedule and log in or out of TikTok.
+- **Update app** in Settings: checks the latest GitHub Release when tapped, shows its notes, downloads the APK with progress, verifies its SHA-256 and opens Android's install screen. Nothing is checked in the background.
+- Floating pill navigation: every tab gets an equal slot and one full-slot indicator slides between them. A classic Material bar is available in Settings.
 - Onboarding that walks through the TikTok login, notification permission and battery settings.
 - English and Indonesian.
 
@@ -36,7 +38,7 @@ Based on [Jon2G/TiktokStreakSaver](https://github.com/Jon2G/TiktokStreakSaver) (
 3. Follow the onboarding: log in to TikTok, allow notifications, set the battery to unrestricted.
 4. Add chats in the **Chats** tab.
 
-Every build is signed with the same key, so a new APK installs over the old one and keeps the login and the chat list.
+Every build is signed with the same key, so a new APK installs over the old one and keeps the login and the chat list. Later updates can be installed from **Settings → Update app**.
 
 ## How it works
 
@@ -44,7 +46,7 @@ Runs are triggered by exact alarms, from the app-wide schedule or a chat's own s
 
 ## Build
 
-CI builds every push to `main` (`.github/workflows/build.yml`) and publishes it as a GitHub Release, so the newest APK is always under Releases → Latest. Tags `v*` publish under their own name. Locally: `./gradlew assembleRelease` (JDK 17+, Android SDK 36).
+CI builds every push to `main` and `dev` (`.github/workflows/build.yml`). Builds on `main` are published as GitHub Releases (`build-N`), so the newest APK is always under Releases → Latest; `dev` builds only keep the APK as a workflow artifact. A named version is released by dispatching the workflow with a `version` input (for example `v1.1.0`, optional `notes`); the version becomes the app's versionName and the action creates the tag. Every release carries `StreakTok-*.apk` and `StreakTok-*.apk.sha256`, which the in-app updater checks. Locally: `./gradlew assembleRelease` (JDK 17+, Android SDK 36).
 
 ## License
 

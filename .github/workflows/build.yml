@@ -2,9 +2,18 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version tag, e.g. v1.1.0 (empty: a build-N release)"
+        required: false
+        default: ""
+      notes:
+        description: "Release notes (empty: generated from commits)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -22,6 +31,16 @@ jobs:
           java-version: "21"
 
       - uses: gradle/actions/setup-gradle@v4
+
+      # Release version: the dispatch input, or the pushed tag. Empty for plain builds on main.
+      - name: Resolve version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          VERSION="$INPUT_VERSION"
+          if [ -z "$VERSION" ] && [[ "$GITHUB_REF" == refs/tags/* ]]; then VERSION="$GITHUB_REF_NAME"; fi
+          if [ -n "$VERSION" ] && [[ "$VERSION" != v* ]]; then VERSION="v$VERSION"; fi
+          echo "STREAKTOK_VERSION=$VERSION" >> "$GITHUB_ENV"
 
       # Optional private release key. Without these secrets the shared debug key in signing/ is used.
       - name: Prepare release key
@@ -43,24 +62,36 @@ jobs:
       - name: Name the APK
         id: apk
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then NAME="StreakTok-${GITHUB_REF_NAME}.apk"; else NAME="StreakTok-build${GITHUB_RUN_NUMBER}.apk"; fi
+          if [ -n "$STREAKTOK_VERSION" ]; then NAME="StreakTok-${STREAKTOK_VERSION}.apk"; TAG="$STREAKTOK_VERSION"; TITLE="StreakTok $STREAKTOK_VERSION"
+          else NAME="StreakTok-build${GITHUB_RUN_NUMBER}.apk"; TAG="build-${GITHUB_RUN_NUMBER}"; TITLE="StreakTok build ${GITHUB_RUN_NUMBER}"; fi
           cp app/build/outputs/apk/release/app-release.apk "$NAME"
+          # The in-app updater checks the download against this file.
+          sha256sum "$NAME" > "$NAME.sha256"
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "title=$TITLE" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ steps.apk.outputs.name }}
-          path: ${{ steps.apk.outputs.name }}
+          path: |
+            ${{ steps.apk.outputs.name }}
+            ${{ steps.apk.outputs.name }}.sha256
           if-no-files-found: error
 
-      # Every build on main becomes a release, so the newest APK is always at Releases → Latest.
-      # (Tags pushed by hand also publish, under their own name.)
+      # Every build on main becomes a release (dev builds only upload the artifact), so the newest APK is always at Releases → Latest.
+      # A dispatch with a version (or a pushed v* tag) publishes under that version instead;
+      # the action creates the tag itself.
       - name: Publish GitHub release
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') || inputs.version != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('build-{0}', github.run_number) }}
-          name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('StreakTok build {0}', github.run_number) }}
+          tag_name: ${{ steps.apk.outputs.tag }}
+          name: ${{ steps.apk.outputs.title }}
           target_commitish: ${{ github.sha }}
-          files: ${{ steps.apk.outputs.name }}
+          files: |
+            ${{ steps.apk.outputs.name }}
+            ${{ steps.apk.outputs.name }}.sha256
           make_latest: true
-          generate_release_notes: true
+          body: ${{ inputs.notes }}
+          generate_release_notes: ${{ inputs.notes == '' }}

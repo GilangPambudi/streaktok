@@ -10,7 +10,8 @@ plugins {
 val keystorePath: String? = System.getenv("STREAKTOK_KEYSTORE")
 val hasReleaseKey = !keystorePath.isNullOrBlank() && file(keystorePath).exists()
 
-val appVersionName = "1.0.0"
+// Release runs pass the version ("v1.1.0") through STREAKTOK_VERSION; other builds use the default.
+val appVersionName = System.getenv("STREAKTOK_VERSION")?.trim()?.removePrefix("v")?.takeIf { it.isNotEmpty() } ?: "1.1.0"
 val appVersionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {

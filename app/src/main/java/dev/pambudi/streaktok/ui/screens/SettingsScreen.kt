@@ -97,7 +97,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.pambudi.streaktok.BuildConfig
 import dev.pambudi.streaktok.R
 import dev.pambudi.streaktok.data.AppSettings
 import dev.pambudi.streaktok.data.AppStore
@@ -109,6 +108,7 @@ import dev.pambudi.streaktok.ui.SectionTitle
 import dev.pambudi.streaktok.ui.StatusPill
 import dev.pambudi.streaktok.ui.TabInsets
 import dev.pambudi.streaktok.ui.Tone
+import dev.pambudi.streaktok.ui.UpdateRow
 import dev.pambudi.streaktok.ui.formatWhen
 import dev.pambudi.streaktok.ui.hasNotificationPermission
 import java.util.Locale
@@ -430,11 +430,7 @@ fun SettingsScreen(onLogin: () -> Unit, onOpenLog: () -> Unit) {
             // ── About ──
             SectionTitle(stringResource(R.string.section_about))
             Group {
-                ListItem(
-                    colors = groupItemColors(),
-                    headlineContent = { Text(stringResource(R.string.app_name)) },
-                    supportingContent = { Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)) },
-                )
+                UpdateRow(groupItemColors())
                 Divider()
                 LinkRow(Icons.AutoMirrored.Filled.OpenInNew, stringResource(R.string.about_releases), stringResource(R.string.about_releases_desc)) {
                     openUrl(context, RELEASES_URL)

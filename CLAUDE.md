@@ -16,7 +16,8 @@ streak messages. Product spec: the "StreakTok — PRD" doc (owner: Gilang). Sing
 - `data/` models and `AppStore`
 - `engine/` `StreakService` (foreground service + hidden WebView), `Scheduler` (AlarmManager),
   receivers, `NetworkMonitor`, `Session` (cookies, user agent), `Notifier`
-- `ui/` `AppRoot` (navigation), `theme/`, `screens/`
+- `ui/` `AppRoot` (navigation), `theme/`, `screens/`, `UpdateRow` (Settings → Update app)
+- `update/` `Updater` (GitHub Releases, SHA-256 check, PackageInstaller) and `UpdateReceiver`
 - `app/src/main/assets/tiktok_automation.js` — from Jon2G/TiktokStreakSaver
 
 ## Rules
