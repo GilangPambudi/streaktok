@@ -21,9 +21,11 @@ streak messages. Product spec: the "StreakTok — PRD" doc (owner: Gilang). Sing
 
 ## Rules
 
-- **Never edit `tiktok_automation.js` by hand.** When TikTok's web inbox changes, copy the fixed
-  file from the upstream repo. Its contract: placeholders `[UserName]`, `[Message]`, `[IsGroup]`;
-  callbacks `StreakApp.onMessageSent(target, success, error)` and `StreakApp.log(msg)`.
+- `tiktok_automation.js` may be edited, as long as nothing that works today breaks. Keep its contract:
+  placeholders `[UserName]`, `[Message]`, `[IsGroup]`; callbacks
+  `StreakApp.onMessageSent(target, success, error)` and `StreakApp.log(msg)`. New placeholders or
+  callbacks are fine if the old ones keep working. Mark our changes with a `// StreakTok:` comment so
+  upstream fixes from Jon2G/TiktokStreakSaver can still be merged in by hand.
 - Engine behaviour must match upstream `StreakService.cs` / `StreakScheduler.cs` unless the PRD says
   otherwise (F15 manual reminder, per-attempt and per-run timeouts are additions).
 - Every user-facing string goes in both `values/strings.xml` (English) and `values-in/strings.xml`
