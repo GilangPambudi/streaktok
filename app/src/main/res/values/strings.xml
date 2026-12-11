@@ -72,6 +72,9 @@
     <string name="field_display_name_help">Only shown in StreakTok.</string>
     <string name="field_group_name">Group name</string>
     <string name="field_group_name_help">Exactly as it appears in the chat header.</string>
+    <string name="id_test">Test ID lookup</string>
+    <string name="id_test_started">Testing ID lookup… results appear in this log</string>
+    <string name="id_test_busy">Can\'t test now: a run is in progress or there is no friend chat</string>
     <string name="chat_schedule_title">Schedule</string>
     <string name="chat_schedule_follow">App schedule</string>
     <string name="chat_schedule_own">Own times</string>

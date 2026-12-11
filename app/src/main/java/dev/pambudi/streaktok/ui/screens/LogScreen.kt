@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.pambudi.streaktok.R
 import dev.pambudi.streaktok.data.AppStore
+import dev.pambudi.streaktok.engine.IdProbe
 import dev.pambudi.streaktok.ui.EmptyState
 
 @Composable
@@ -63,6 +65,10 @@ fun LogScreen(onBack: () -> Unit) {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back)) }
                 },
                 actions = {
+                    IconButton(onClick = {
+                        val started = IdProbe.start(context)
+                        Toast.makeText(context, if (started) R.string.id_test_started else R.string.id_test_busy, Toast.LENGTH_SHORT).show()
+                    }) { Icon(Icons.Filled.Fingerprint, stringResource(R.string.id_test)) }
                     IconButton(onClick = {
                         val cm = context.getSystemService(ClipboardManager::class.java)
                         cm?.setPrimaryClip(ClipData.newPlainText("StreakTok log", logs.joinToString("\n")))

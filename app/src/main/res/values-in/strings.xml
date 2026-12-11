@@ -71,6 +71,9 @@
     <string name="field_display_name_help">Hanya ditampilkan di StreakTok.</string>
     <string name="field_group_name">Nama grup</string>
     <string name="field_group_name_help">Persis seperti di judul chat grup.</string>
+    <string name="id_test">Tes cari ID</string>
+    <string name="id_test_started">Mengetes cari ID… hasilnya muncul di log ini</string>
+    <string name="id_test_busy">Belum bisa dites: ada pengiriman berjalan atau belum ada chat teman</string>
     <string name="chat_schedule_title">Jadwal</string>
     <string name="chat_schedule_follow">Jadwal umum</string>
     <string name="chat_schedule_own">Jam sendiri</string>
