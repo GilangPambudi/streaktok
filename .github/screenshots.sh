@@ -37,9 +37,12 @@ for n in root.iter("node"):
     elif mode == "class":
         if n.get("class") == query:
             hits.append((cx, cy))
+    elif mode == "checkable":
+        if n.get("checkable") == "true":
+            hits.append((cx, cy))
 if not hits:
     sys.exit(0)
-if mode == "class":
+if mode in ("class", "checkable"):
     i = int(pick)
     if i < len(hits):
         print(*hits[i])
@@ -163,12 +166,8 @@ type_into() {
 }
 
 open_add_chat() {
-  if ! tap_text "Add chat"; then
-    log "fallback FAB tap"
-    adb shell input tap 850 1990
-  fi
+  adb shell input tap 850 1990
   sleep 2
-  snap add-dialog
   if dump && [ -n "$(python3 /tmp/ui.py class /tmp/ui.xml android.widget.EditText 100000 0)" ]; then
     return 0
   fi
@@ -202,14 +201,6 @@ adb install -r apk/*.apk
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 adb shell dumpsys deviceidle whitelist +$PKG
 
-log "fresh install: onboarding in the default (wallpaper) colours"
-set_theme no
-launch
-cap 00-onboarding-wallpaper-light
-set_theme yes
-launch
-cap 00-onboarding-wallpaper-dark
-
 log "setup pass (light)"
 set_theme no
 launch
@@ -221,6 +212,9 @@ tab Settings
 snap settings-top
 tap_text "Background automation"
 sleep 1
+tap_text "At set times"
+sleep 1
+snap settings-schedule
 tap_text "Violet" 1950 first 8
 sleep 2
 snap settings-violet
@@ -258,7 +252,12 @@ fi
 hide_kb
 snap after-3
 
-tap_class android.widget.Switch 1
+c=""
+if dump; then c=$(python3 /tmp/ui.py checkable /tmp/ui.xml x 100000 1); fi
+if [ -n "$c" ]; then
+  log "pause second chat at $c"
+  adb shell input tap $c
+fi
 sleep 2
 snap chats-done
 
@@ -266,9 +265,17 @@ for mode in light dark; do
   log "capture pass ($mode)"
   if [ "$mode" = light ]; then set_theme no; else set_theme yes; fi
   launch
-  cap "02-home-$mode"
+  cap "01-home-$mode"
   tab Chats
-  cap "03-chats-$mode"
+  cap "02-chats-$mode"
+  if open_add_chat; then
+    type_into 0 "demo.pal"
+    type_into 1 "Demo%sPal"
+    hide_kb
+    cap "03-add-chat-$mode"
+    tap_text "Cancel"
+    sleep 2
+  fi
   tab Settings
   cap "04-settings-$mode"
 done
@@ -285,7 +292,7 @@ if adb root; then
   for mode in light dark; do
     if [ "$mode" = light ]; then set_theme no; else set_theme yes; fi
     launch
-    cap "01-onboarding-$mode"
+    cap "00-onboarding-$mode"
   done
 else
   log "adb root not available"
