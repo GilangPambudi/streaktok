@@ -137,9 +137,43 @@ set_theme() {
 
 launch() {
   adb shell am force-stop $PKG
+  adb shell input keyevent 3
   sleep 1
-  adb shell am start -W -n $ACT >/dev/null
+  adb shell am start -W -S --activity-clear-task -n $ACT >/dev/null
   sleep 6
+}
+
+STEP=0
+snap() {
+  STEP=$((STEP + 1))
+  local name
+  name=$(printf '%02d-%s' "$STEP" "$1")
+  mkdir -p "$OUT/debug"
+  adb exec-out screencap -p > "$OUT/debug/$name.png"
+  dump && cp /tmp/ui.xml "$OUT/debug/$name.xml"
+  log "snap $name"
+}
+
+type_into() {
+  if tap_class android.widget.EditText "$1"; then
+    sleep 1
+    adb shell input text "$2"
+    sleep 1
+  fi
+}
+
+open_add_chat() {
+  if ! tap_text "Add chat"; then
+    log "fallback FAB tap"
+    adb shell input tap 850 1990
+  fi
+  sleep 2
+  snap add-dialog
+  if dump && [ -n "$(python3 /tmp/ui.py class /tmp/ui.xml android.widget.EditText 100000 0)" ]; then
+    return 0
+  fi
+  log "add-chat dialog did not open"
+  return 1
 }
 
 cap() {
@@ -181,49 +215,52 @@ set_theme no
 launch
 tap_text "Start" 2250 first 4
 sleep 3
+snap home-first
 
 tab Settings
+snap settings-top
 tap_text "Background automation"
 sleep 1
 tap_text "Violet" 1950 first 8
 sleep 2
+snap settings-violet
 
 tab Chats
-tap_text "Add chat"
-sleep 2
-tap_class android.widget.EditText 0
-sleep 1
-adb shell input text "demo.friend"
-tap_class android.widget.EditText 1
-sleep 1
-adb shell input text "Demo%sFriend"
-hide_kb
-tap_text "Save"
-sleep 2
+snap chats-empty
 
-tap_text "Add chat"
-sleep 2
-tap_class android.widget.EditText 0
-sleep 1
-adb shell input text "sample_buddy"
-hide_kb
-tap_text "Save"
-sleep 2
+if open_add_chat; then
+  type_into 0 "demo.friend"
+  type_into 1 "Demo%sFriend"
+  hide_kb
+  snap add-1-filled
+  tap_text "Save"
+  sleep 2
+fi
+snap after-1
 
-tap_text "Add chat"
-sleep 2
-tap_text "Group"
-sleep 1
-tap_class android.widget.EditText 0
-sleep 1
-adb shell input text "Test%sCrew"
+if open_add_chat; then
+  type_into 0 "sample_buddy"
+  hide_kb
+  tap_text "Save"
+  sleep 2
+fi
+snap after-2
+
+if open_add_chat; then
+  tap_text "Group"
+  sleep 1
+  type_into 0 "Test%sCrew"
+  hide_kb
+  snap add-3-filled
+  tap_text "Save"
+  sleep 2
+fi
 hide_kb
-tap_text "Save"
-sleep 2
-hide_kb
+snap after-3
 
 tap_class android.widget.Switch 1
 sleep 2
+snap chats-done
 
 for mode in light dark; do
   log "capture pass ($mode)"
