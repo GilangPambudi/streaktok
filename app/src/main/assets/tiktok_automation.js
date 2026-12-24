@@ -300,7 +300,8 @@
             log('[HEADER] ChatHeader found but no a[href*="/@"] link inside it');
         } else {
             log('[HEADER] No ChatHeader element found on page');
-            dumpChatPanelOnce(); // StreakTok: collect what the new inbox layout looks like
+            // StreakTok: collect what the new inbox layout looks like
+            dumpChatPanelOnce();
         }
 
         // Fallback: any profile link in the chat panel area

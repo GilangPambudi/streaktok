@@ -25,6 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Check the automation script
+        run: node tools/check_script.js
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

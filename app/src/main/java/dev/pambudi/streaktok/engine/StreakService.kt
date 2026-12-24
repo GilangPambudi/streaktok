@@ -215,7 +215,8 @@ class StreakService : Service() {
                 reader.readLines()
                     .filterNot { it.trimStart().startsWith("//") }
                     .joinToString("\n")
-                    .replace(Regex("\\s+"), " ")
+                    // Collapse spaces but keep line breaks: a comment at the end of a line must not swallow the code after it.
+                    .replace(Regex("[ \\t]+"), " ")
                     .trim()
             }
 
