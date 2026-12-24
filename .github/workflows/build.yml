@@ -28,6 +28,12 @@ jobs:
       - name: Check the automation script
         run: node tools/check_script.js
 
+      - name: Test the script on a copy of the inbox
+        run: |
+          npm i --no-save --silent jsdom@24
+          node tools/test_inbox.js aimuhajir false
+          node tools/test_inbox.js "dafosterr fans club" true
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

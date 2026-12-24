@@ -142,6 +142,14 @@
     // ── Chat Item Discovery ──────────────────────────────────────────────────
 
     var findChatItems = function () {
+        // StreakTok: the new inbox marks each row as dm-new-conversation-item; the broad selector below also
+        // matches each row's avatar, nickname and badges, which made one chat count as several items
+        var rows = document.querySelectorAll("[data-e2e='dm-new-conversation-item']");
+        if (rows.length > 0) {
+            log('[FIND] Found ' + rows.length + ' items via: dm-new-conversation-item');
+            return rows;
+        }
+
         // Primary: current TikTok DM selectors
         var items = document.querySelectorAll("[data-e2e*='dm-new-conversation-item'], [data-e2e*='conversation-item'], [data-e2e*='conversation']");
         if (items.length > 0) {
