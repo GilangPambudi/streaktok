@@ -236,6 +236,54 @@
 
     // ── Username Detection ───────────────────────────────────────────────────
 
+    // StreakTok: one-time dump of the open chat's surroundings, so the new header can be found from the log.
+    var chatPanelDumped = false;
+    var dumpChatPanelOnce = function () {
+        if (chatPanelDumped) return;
+        chatPanelDumped = true;
+        try {
+            var cut = function (t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; };
+            var chain = function (el, depth) {
+                var parts = [];
+                for (var k = 0; el && k < depth; k++, el = el.parentElement) {
+                    var e2e = el.getAttribute && el.getAttribute('data-e2e');
+                    var cls = (el.className && el.className.baseVal === undefined) ? String(el.className) : '';
+                    parts.push(el.tagName.toLowerCase() + (e2e ? '[' + e2e + ']' : '') + (cls ? '.' + cut(cls.split(' ')[0], 40) : ''));
+                }
+                return parts.join(' < ');
+            };
+            log('[DUMP] ===== CHAT PANEL DUMP START =====');
+            var seen = {}, vals = [];
+            var all = document.querySelectorAll('[data-e2e]');
+            for (var i = 0; i < all.length; i++) {
+                var v = all[i].getAttribute('data-e2e');
+                if (!seen[v]) { seen[v] = 1; vals.push(v); }
+            }
+            log('[DUMP] data-e2e (' + vals.length + '): ' + cut(vals.join(', '), 1500));
+            var links = document.querySelectorAll('a[href*="/@"]');
+            log('[DUMP] profile links: ' + links.length);
+            for (var j = 0; j < links.length && j < 25; j++) {
+                var r = links[j].getBoundingClientRect();
+                log('[DUMP] link ' + j + ' ' + links[j].getAttribute('href') + ' @x=' + Math.round(r.left) + ',y=' + Math.round(r.top) +
+                    ' text="' + cut(links[j].textContent, 40) + '" :: ' + chain(links[j], 6));
+            }
+            var heads = document.querySelectorAll('[class*="Header"], [class*="header"]');
+            for (var h = 0; h < heads.length && h < 15; h++) {
+                var hr = heads[h].getBoundingClientRect();
+                log('[DUMP] header-like @x=' + Math.round(hr.left) + ',y=' + Math.round(hr.top) + ' "' + cut(heads[h].textContent, 60) + '" :: ' + chain(heads[h], 3));
+            }
+            var input = document.querySelector('[contenteditable="true"]');
+            if (input) {
+                log('[DUMP] message box :: ' + chain(input, 10));
+            } else {
+                log('[DUMP] no message box (contenteditable) on page');
+            }
+            log('[DUMP] ===== CHAT PANEL DUMP END =====');
+        } catch (e) {
+            log('[DUMP] failed: ' + e);
+        }
+    };
+
     var findCurrentChatUsername = function () {
         var chatHeader = document.querySelector('[data-e2e="chat-header"]') ||
             document.querySelector('[class*="ChatHeader"]') ||
@@ -252,6 +300,7 @@
             log('[HEADER] ChatHeader found but no a[href*="/@"] link inside it');
         } else {
             log('[HEADER] No ChatHeader element found on page');
+            dumpChatPanelOnce(); // StreakTok: collect what the new inbox layout looks like
         }
 
         // Fallback: any profile link in the chat panel area
@@ -278,6 +327,8 @@
             if (pLink.closest('[data-e2e*="conversation-item"]') || pLink.closest('[data-e2e*="chat-list"]') || pLink.closest('[data-e2e*="dm-new-conversation"]')) continue;
             // Skip links in the nav bar (these are the logged-in user's own profile)
             if (pLink.closest('[data-e2e*="nav-"]') || pLink.closest('[data-e2e="profile-icon"]') || pLink.closest('nav')) continue;
+            // StreakTok: skip the "Following accounts" sidebar, which TikTok now shows on the inbox page
+            if (pLink.closest('[data-e2e*="following"]') || pLink.closest('aside')) continue;
             var href = pLink.getAttribute('href') || '';
             var match = href.match(/\/@([^\/]+)/);
             if (match && match[1]) {

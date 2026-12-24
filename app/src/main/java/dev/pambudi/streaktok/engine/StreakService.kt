@@ -36,6 +36,7 @@ class StreakService : Service() {
         private const val STEP_DELAY_MS = 3000L
         private const val ATTEMPT_TIMEOUT_MS = 4 * 60 * 1000L
         private const val RUN_TIMEOUT_MS = 20 * 60 * 1000L
+        private const val RELOAD_WAIT_MS = 10_000L
 
         @Volatile
         var isRunning = false
@@ -62,6 +63,8 @@ class StreakService : Service() {
     private var automationStarted = false
     private var cancelRequested = false
     private var completed = false
+    /** Set after a timeout: the old script may still be clicking, so the page is reloaded before the next chat. */
+    private var reloadBeforeNext = false
 
     private var shuffled: MutableList<String>? = null
     private var shuffledIndex = 0
@@ -71,6 +74,7 @@ class StreakService : Service() {
         if (completed || cancelRequested) return@Runnable
         val chat = currentChat() ?: return@Runnable
         AppStore.log("TIMEOUT", chat.handleLabel, "No answer from the page")
+        reloadBeforeNext = true
         recordFailure(chat, "No answer from the page")
     }
     private val runTimeout = Runnable { complete(false, "Run timed out") }
@@ -91,6 +95,8 @@ class StreakService : Service() {
         if (intent?.action == ACTION_STOP) {
             cancelRequested = true
             AppStore.log("SYSTEM", "-", "Stop requested by user")
+            // End the running script right away instead of when the service is torn down.
+            main.post { runCatching { webView?.stopLoading(); webView?.loadUrl("about:blank") } }
             complete(false, "Run stopped by user")
             return START_NOT_STICKY
         }
@@ -356,6 +362,16 @@ class StreakService : Service() {
             return
         }
 
+        if (reloadBeforeNext) {
+            // Loading the inbox again ends the timed-out script, so two scripts never click at once.
+            reloadBeforeNext = false
+            AppStore.log("NAVIGATION", "-", "Reloading the inbox to stop the previous script")
+            webView?.stopLoading()
+            webView?.loadUrl(Session.MESSAGES_URL)
+            main.postDelayed({ sendCurrent() }, RELOAD_WAIT_MS)
+            return
+        }
+
         val js = baseScript
             .replace("[UserName]", escapeJs(target))
             .replace("[Message]", escapeJs(nextMessage()).replace("\n", "\\n"))
@@ -479,7 +495,11 @@ class StreakService : Service() {
             else getString(R.string.summary_stopped, message)
             if (!quiet) Notifier.status(this, getString(R.string.app_name), text)
 
-            if (AppStore.settings.value.scheduled) {
+            if (AppStore.settings.value.scheduled && cancelRequested) {
+                // A stop by the user is not a failure: no retry is spent, the schedule just carries on.
+                AppStore.setLastRunFailed(false, null)
+                Scheduler.rearm(this)
+            } else if (AppStore.settings.value.scheduled) {
                 val allOk = success && results.all { it.success }
                 if (allOk) {
                     AppStore.resetTodayRetryCount()

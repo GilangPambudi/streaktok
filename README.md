@@ -17,7 +17,7 @@
 
 A personal tool: private, sideloaded and used on one phone.
 
-Based on [Jon2G/TiktokStreakSaver](https://github.com/Jon2G/TiktokStreakSaver) (MIT). Its sending engine was translated from C# (.NET MAUI) to Kotlin, and `tiktok_automation.js` is used unchanged. The UI is new: Jetpack Compose with Material 3 Expressive.
+Based on [Jon2G/TiktokStreakSaver](https://github.com/Jon2G/TiktokStreakSaver) (MIT). Its sending engine was translated from C# (.NET MAUI) to Kotlin, and `tiktok_automation.js` is kept close to upstream, with small changes marked `// StreakTok:`. The UI is new: Jetpack Compose with Material 3 Expressive.
 
 ## Features
 
@@ -42,7 +42,7 @@ Every build is signed with the same key, so a new APK installs over the old one 
 
 ## How it works
 
-Runs are triggered by exact alarms, from the app-wide schedule or a chat's own send times. When a run is due, a foreground service checks the network, opens `tiktok.com/messages` in a hidden WebView with the saved login, and injects `app/src/main/assets/tiktok_automation.js` once per chat that is due. Chats already messaged today are skipped. Failures retry hourly, up to 3 times a day; after that a high-priority notification asks for a manual send.
+Runs are triggered by exact alarms, from the app-wide schedule or a chat's own send times. When a run is due, a foreground service checks the network, opens `tiktok.com/messages` in a hidden WebView with the saved login, and injects `app/src/main/assets/tiktok_automation.js` once per chat that is due. Chats already messaged today are skipped. If a chat gets no answer within 4 minutes, the inbox is reloaded before the next chat so two scripts never run at once. Failures retry hourly, up to 3 times a day (stopping a run by hand does not count); after that a high-priority notification asks for a manual send.
 
 ## Build
 
