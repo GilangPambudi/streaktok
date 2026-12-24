@@ -236,10 +236,11 @@
 
     // ── Username Detection ───────────────────────────────────────────────────
 
-    // StreakTok: one-time dump of the open chat's surroundings, so the new header can be found from the log.
+    // StreakTok: one-time dump of the open chat's surroundings (after the first click), so the new header can be found from the log.
     var chatPanelDumped = false;
+    var chatClickedOnce = false;
     var dumpChatPanelOnce = function () {
-        if (chatPanelDumped) return;
+        if (chatPanelDumped || !chatClickedOnce) return;
         chatPanelDumped = true;
         try {
             var cut = function (t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n) + '…' : t; };
@@ -616,6 +617,8 @@
         }
 
         log('[CHAT] Clicking item ' + (chatIndex + 1) + '/' + chatItems.length);
+        // StreakTok: the panel dump is only useful once a chat has been opened
+        chatClickedOnce = true;
         chatItem.click();
 
         setTimeout(function () {

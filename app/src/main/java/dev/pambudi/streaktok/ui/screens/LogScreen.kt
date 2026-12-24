@@ -22,6 +22,8 @@ import androidx.compose.material.icons.filled.Fingerprint
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -44,7 +46,7 @@ import dev.pambudi.streaktok.engine.IdProbe
 import dev.pambudi.streaktok.ui.EmptyState
 
 @Composable
-fun LogScreen(onBack: () -> Unit) {
+fun LogScreen(onBack: () -> Unit, onOpenBrowser: () -> Unit) {
     val context = LocalContext.current
     val logs by AppStore.logs.collectAsStateWithLifecycle()
     val list = rememberLazyListState()
@@ -58,6 +60,13 @@ fun LogScreen(onBack: () -> Unit) {
     }
 
     Scaffold(
+        floatingActionButton = {
+            ExtendedFloatingActionButton(
+                onClick = onOpenBrowser,
+                icon = { Icon(Icons.Filled.Public, null) },
+                text = { Text(stringResource(R.string.browser_open)) },
+            )
+        },
         topBar = {
             TopAppBar(
                 title = { Text(stringResource(R.string.about_log)) },

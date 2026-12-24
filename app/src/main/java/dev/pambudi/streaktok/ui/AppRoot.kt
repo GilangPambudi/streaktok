@@ -59,6 +59,7 @@ import dev.pambudi.streaktok.data.AppStore
 import dev.pambudi.streaktok.ui.screens.ChatsScreen
 import dev.pambudi.streaktok.ui.screens.HistoryScreen
 import dev.pambudi.streaktok.ui.screens.HomeScreen
+import dev.pambudi.streaktok.ui.screens.BrowserScreen
 import dev.pambudi.streaktok.ui.screens.LogScreen
 import dev.pambudi.streaktok.ui.screens.LoginScreen
 import dev.pambudi.streaktok.ui.screens.OnboardingScreen
@@ -72,6 +73,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val LOGIN = "login"
     const val LOG = "log"
+    const val BROWSER = "browser"
 }
 
 @Composable
@@ -156,7 +158,8 @@ fun AppRoot() {
                 )
             }
             composable(Routes.LOGIN) { LoginScreen(onClose = { nav.popBackStack() }) }
-            composable(Routes.LOG) { LogScreen(onBack = { nav.popBackStack() }) }
+            composable(Routes.LOG) { LogScreen(onBack = { nav.popBackStack() }, onOpenBrowser = { nav.navigate(Routes.BROWSER) }) }
+            composable(Routes.BROWSER) { BrowserScreen(onClose = { nav.popBackStack() }) }
         }
         }
         if (showBar) {

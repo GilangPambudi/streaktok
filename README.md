@@ -46,6 +46,8 @@ Every build is signed with the same key, so a new APK installs over the old one 
 
 Runs are triggered by exact alarms, from the app-wide schedule or a chat's own send times. When a run is due, a foreground service checks the network, opens `tiktok.com/messages` in a hidden WebView with the saved login, and injects `app/src/main/assets/tiktok_automation.js` once per chat that is due. Chats already messaged today are skipped. If a chat gets no answer within 4 minutes, the inbox is reloaded before the next chat so two scripts never run at once. Failures retry hourly, up to 3 times a day (stopping a run by hand does not count); after that a high-priority notification asks for a manual send.
 
+To see what the engine sees, **Log → Open TikTok** opens TikTok in a visible WebView with the same session and desktop layout. Every page opened there is written to the log, and **Record page** writes a snapshot of the page's structure (data-e2e markers, profile links, the message box) for fixing the automation script when TikTok changes its inbox.
+
 ## Build
 
 CI builds every push to `main` and `dev` (`.github/workflows/build.yml`). Builds on `main` are published as GitHub Releases (`build-N`), so the newest APK is always under Releases → Latest; `dev` builds only keep the APK as a workflow artifact. A named version is released by dispatching the workflow with a `version` input (for example `v1.1.0`, optional `notes`); the version becomes the app's versionName and the action creates the tag. Every release carries `StreakTok-*.apk` and `StreakTok-*.apk.sha256`, which the in-app updater checks. Locally: `./gradlew assembleRelease` (JDK 17+, Android SDK 36).

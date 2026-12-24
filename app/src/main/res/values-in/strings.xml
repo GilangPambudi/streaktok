@@ -71,6 +71,10 @@
     <string name="field_display_name_help">Hanya ditampilkan di StreakTok.</string>
     <string name="field_group_name">Nama grup</string>
     <string name="field_group_name_help">Persis seperti di judul chat grup.</string>
+    <string name="browser_title">TikTok di aplikasi</string>
+    <string name="browser_open">Buka TikTok</string>
+    <string name="browser_record">Rekam halaman</string>
+    <string name="browser_recorded">Struktur halaman dicatat di log</string>
     <string name="id_test">Tes cari ID</string>
     <string name="id_test_started">Mengetes cari ID… hasilnya muncul di log ini</string>
     <string name="id_test_busy">Belum bisa dites: ada pengiriman berjalan atau belum ada chat teman</string>
