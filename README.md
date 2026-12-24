@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo.png" alt="StreakTok logo" width="128">
+
 # StreakTok
 
 **An Android app that sends one message a day to chosen TikTok chats so streaks do not break.**
