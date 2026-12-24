@@ -256,11 +256,8 @@
             var text = (uid.textContent || '').trim().replace(/^@/, '').split(/\s/)[0];
             if (text) return text;
         }
-        var link = box.querySelector('a[href*="/@"]');
-        if (link) {
-            var m = (link.getAttribute('href') || '').match(/\/@([^\/?]+)/);
-            if (m && m[1] && !/^\d+$/.test(m[1])) return m[1];
-        }
+        // No @handle means a group (or a chat still loading). Never guess from the profile links in the
+        // messages: in a group they belong to its members, so the message could go to the wrong chat.
         return '';
     };
 
@@ -315,8 +312,7 @@
 
     var findCurrentChatUsername = function () {
         // StreakTok: TikTok's new inbox (Dec 2026) has no chat header; the open chat shows its @handle in chat-uniqueid
-        var newName = findNewChatUniqueId();
-        if (newName) return newName;
+        if (findNewChatBox()) return findNewChatUniqueId();
 
         var chatHeader = document.querySelector('[data-e2e="chat-header"]') ||
             document.querySelector('[class*="ChatHeader"]') ||

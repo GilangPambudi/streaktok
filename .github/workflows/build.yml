@@ -33,6 +33,7 @@ jobs:
           npm i --no-save --silent jsdom@24
           node tools/test_inbox.js aimuhajir false
           node tools/test_inbox.js "dafosterr fans club" true
+          node tools/test_inbox.js nanazkyaa false
 
       - uses: actions/setup-java@v4
         with:
