@@ -236,6 +236,26 @@
 
     // ── Username Detection ───────────────────────────────────────────────────
 
+    // StreakTok: the open chat's panel and @handle in TikTok's new inbox layout
+    var findNewChatBox = function () {
+        return document.querySelector('[data-e2e="dm-new-chatbox"]');
+    };
+    var findNewChatUniqueId = function () {
+        var box = findNewChatBox();
+        if (!box) return '';
+        var uid = box.querySelector('[data-e2e="chat-uniqueid"]');
+        if (uid) {
+            var text = (uid.textContent || '').trim().replace(/^@/, '').split(/\s/)[0];
+            if (text) return text;
+        }
+        var link = box.querySelector('a[href*="/@"]');
+        if (link) {
+            var m = (link.getAttribute('href') || '').match(/\/@([^\/?]+)/);
+            if (m && m[1] && !/^\d+$/.test(m[1])) return m[1];
+        }
+        return '';
+    };
+
     // StreakTok: one-time dump of the open chat's surroundings (after the first click), so the new header can be found from the log.
     var chatPanelDumped = false;
     var chatClickedOnce = false;
@@ -286,6 +306,10 @@
     };
 
     var findCurrentChatUsername = function () {
+        // StreakTok: TikTok's new inbox (Dec 2026) has no chat header; the open chat shows its @handle in chat-uniqueid
+        var newName = findNewChatUniqueId();
+        if (newName) return newName;
+
         var chatHeader = document.querySelector('[data-e2e="chat-header"]') ||
             document.querySelector('[class*="ChatHeader"]') ||
             document.querySelector('[class*="chatHeader"]') ||
@@ -331,6 +355,8 @@
             if (pLink.closest('[data-e2e*="nav-"]') || pLink.closest('[data-e2e="profile-icon"]') || pLink.closest('nav')) continue;
             // StreakTok: skip the "Following accounts" sidebar, which TikTok now shows on the inbox page
             if (pLink.closest('[data-e2e*="following"]') || pLink.closest('aside')) continue;
+            // StreakTok: skip the hidden activity inbox (likes, comments, followers), where the @nonkashii links came from
+            if (pLink.closest('[data-e2e^="inbox-"]')) continue;
             var href = pLink.getAttribute('href') || '';
             var match = href.match(/\/@([^\/]+)/);
             if (match && match[1]) {
@@ -353,6 +379,21 @@
 
     // Get the header text for group matching (no profile link needed)
     var findCurrentChatName = function () {
+        // StreakTok: new inbox layout — a chat with an @handle is a DM, otherwise the nickname is the group name
+        var newBox = findNewChatBox();
+        if (newBox) {
+            if (findNewChatUniqueId()) {
+                log('[HEADER] New layout: DM (has @handle)');
+                return '';
+            }
+            var nick = newBox.querySelector('[data-e2e="dm-new-chat-nickname"]');
+            var nickText = nick ? (nick.textContent || '').trim() : '';
+            if (nickText) {
+                log('[HEADER] New layout: group "' + nickText.substring(0, 30) + '"');
+                return nickText;
+            }
+        }
+
         var header = document.querySelector('[data-e2e="chat-header"]') ||
             document.querySelector('[class*="ChatHeader"]') ||
             document.querySelector('[class*="chatHeader"]') ||

@@ -35,6 +35,10 @@
             var hr = heads[h].getBoundingClientRect();
             log('header ' + h + ' @x=' + Math.round(hr.left) + ',y=' + Math.round(hr.top) + ' "' + cut(heads[h].textContent, 60) + '" :: ' + chain(heads[h], 4));
         }
+        ['top-chat-avatar', 'dm-new-chat-nickname', 'chat-uniqueid'].forEach(function (k) {
+            var el = document.querySelector('[data-e2e="' + k + '"]');
+            log(k + ': ' + (el ? '"' + cut(el.textContent, 80) + '" :: ' + chain(el, 5) : 'not found'));
+        });
         var input = document.querySelector('[contenteditable="true"]');
         log(input ? 'message box :: ' + chain(input, 12) : 'no message box on page');
         log('===== PAGE DUMP END =====');
